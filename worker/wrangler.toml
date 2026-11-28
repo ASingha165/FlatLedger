@@ -1,0 +1,12 @@
+name = "flatledger-admin"
+main = "src/index.ts"
+compatibility_date = "2025-02-14"
+
+[[kv_namespaces]]
+binding = "FLATLEDGER_KV"
+id = "0cc515caed984e7683bd4118b9334682"
+
+[vars]
+ALLOWED_ORIGINS = "https://flatledger-ankit.web.app,http://localhost:5173"
+FRONTEND_URL = "https://flatledger-ankit.web.app"
+RECOVERY_FROM_EMAIL = "FlatLedger <onboarding@resend.dev>"
