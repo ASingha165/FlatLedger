@@ -1,96 +1,85 @@
 rules_version = '2';
 
 // =============================================================================
-// Assumed Data Model (FlatLedger)
+// Assumed Data Model (FlatLedger — Public Read-Only + Backend-Only Writes)
 // =============================================================================
 //
-// All collections are scoped under `buildings/{buildingId}`:
+// All collections are scoped under `buildings/{buildingId}`.
+// Client SDKs have read-only access to public ledger collections; all writes
+// (financial, administrative, and sensitive operations) are performed
+// exclusively by trusted Cloud Functions using the Firebase Admin SDK, which
+// bypasses Security Rules after server-side PIN/session + CSRF validation.
 //
-// 1. Document: buildings/{buildingId}/settings/general
+// 1. Document: buildings/{buildingId}/settings/general (public get)
 //    Fields:
-//      - buildingHeading: string (required, 1..200 chars)
-//      - startingYear: int (required, 2023..2100)
-//      - openingBalancePaise: int (required, >= 0)
-//      - defaultMonthlyDuePaise: int (required, >= 0)
-//      - language: string (required, 'en' | 'bn')
-//      - residentCanViewExpenses: bool (required)
-//      - residentCanDownloadPdf: bool (required)
-//      - residentCanDownloadExcel: bool (required)
-//      - columns: list (required, 1..30 items)
-//      - updatedAt: string (required, 1..64 chars)
-//      - updatedBy: string (required, 1..128 chars)
+//      - buildingHeading: string
+//      - startingYear: int (>= 2023)
+//      - openingBalancePaise: int (>= 0)
+//      - defaultMonthlyDuePaise: int (>= 0)
+//      - language: string ('en' | 'bn')
+//      - residentCanViewExpenses: bool
+//      - residentCanDownloadPdf: bool
+//      - residentCanDownloadExcel: bool
+//      - columns: list
+//      - updatedAt: string
+//      - updatedBy: string
 //
-// 2. Collection: buildings/{buildingId}/flats/{flatId}
+// 2. Collection: buildings/{buildingId}/flats/{flatId} (public get, list)
 //    Fields:
-//      - flatNumber: string (required, 1..32 chars)
-//      - flatName: string (required, 0..100 chars)
-//      - active: bool (required)
-//      - customValues: map (optional, <= 30 entries)
-//      - createdAt: string (required, immutable, 1..64 chars)
-//      - updatedAt: string (required, 1..64 chars)
+//      - flatNumber: string
+//      - flatName: string
+//      - active: bool
+//      - customValues: map (optional)
+//      - createdAt: string
+//      - updatedAt: string
 //
-// 3. Collection: buildings/{buildingId}/monthlyDues/{dueId}
+// 3. Collection: buildings/{buildingId}/monthlyDues/{dueId} (public get, list)
 //    Fields:
-//      - flatId: string (required, immutable, 1..128 chars)
-//      - year: int (required, immutable, 2023..2100)
-//      - month: int (required, immutable, 0..11)
-//      - dueAmountPaise: int (required, >= 0)
-//      - paidAmountPaise: int (required, >= 0)
-//      - customValues: map (optional, <= 30 entries)
-//      - createdAt: string (required, immutable, 1..64 chars)
-//      - updatedAt: string (required, 1..64 chars)
+//      - flatId: string
+//      - year: int
+//      - month: int (0..11)
+//      - dueAmountPaise: int
+//      - paidAmountPaise: int
+//      - customValues: map (optional)
+//      - createdAt: string
+//      - updatedAt: string
 //
-// 4. Collection: buildings/{buildingId}/payments/{paymentId}
+// 4. Collection: buildings/{buildingId}/payments/{paymentId} (public get, list)
 //    Fields:
-//      - dueId: string (required, immutable, 1..128 chars)
-//      - flatId: string (required, immutable, 1..128 chars)
-//      - year: int (required, immutable, 2023..2100)
-//      - month: int (required, immutable, 0..11)
-//      - amountPaise: int (required, immutable, > 0)
-//      - paymentDate: string (required, 1..32 chars)
-//      - remarks: string (required, 0..500 chars)
-//      - status: string (required, 'active' | 'reversed' | 'corrected')
-//      - reversesPaymentId: string (optional, 1..128 chars)
-//      - idempotencyKey: string (optional, 1..128 chars)
-//      - createdAt: string (required, immutable, 1..64 chars)
-//      - createdBy: string (required, immutable, == request.auth.uid)
+//      - dueId: string
+//      - flatId: string
+//      - year: int
+//      - month: int (0..11)
+//      - amountPaise: int
+//      - paymentDate: string
+//      - remarks: string
+//      - status: string ('active' | 'reversed' | 'corrected')
+//      - reversesPaymentId: string (optional)
+//      - idempotencyKey: string (optional)
+//      - createdAt: string
+//      - createdBy: string
 //
 // 5. Collection: buildings/{buildingId}/expenses/{expenseId}
+//    (public get, list ONLY when settings/general.residentCanViewExpenses == true)
 //    Fields:
-//      - category: string (required, 'Electricity Bill')
-//      - amountPaise: int (required, > 0)
-//      - billingYear: int (required, 2023..2100)
-//      - billingMonth: int (required, 0..11)
-//      - paymentDate: string (required, 1..32 chars)
-//      - remarks: string (required, 0..500 chars)
-//      - receiptUrl: string (optional, http/https URL, <= 2048 chars)
-//      - receiptPath: string (optional, 1..512 chars)
-//      - receiptName: string (optional, 1..256 chars)
-//      - status: string (required, 'active' | 'corrected' | 'reversed')
-//      - createdAt: string (required, immutable, 1..64 chars)
-//      - updatedAt: string (required, 1..64 chars)
-//      - createdBy: string (required, immutable, == request.auth.uid on create)
+//      - category: string ('Electricity Bill')
+//      - amountPaise: int
+//      - billingYear: int
+//      - billingMonth: int (0..11)
+//      - paymentDate: string
+//      - remarks: string
+//      - receiptUrl: string (optional)
+//      - receiptPath: string (optional)
+//      - receiptName: string (optional)
+//      - status: string ('active' | 'corrected' | 'reversed')
+//      - createdAt: string
+//      - updatedAt: string
+//      - createdBy: string
 //
-// 6. Collection: buildings/{buildingId}/auditLogs/{auditLogId} (append-only)
-//    Fields:
-//      - action: string (required, 1..100 chars)
-//      - entityType: string (required, 'settings' | 'flat' | 'due' | 'payment' | 'expense' | 'member')
-//      - entityId: string (required, 1..128 chars)
-//      - summary: string (required, 1..500 chars)
-//      - before: map or null (optional, <= 50 entries)
-//      - after: map or null (optional, <= 50 entries)
-//      - actorUid: string (required, == request.auth.uid)
-//      - actorEmail: string (required, 3..254 chars)
-//      - createdAt: string (required, 1..64 chars)
-//
-// 7. Collection: buildings/{buildingId}/members/{userId}
-//    Fields:
-//      - uid: string (required, immutable, == userId)
-//      - email: string (required, valid email, <= 254 chars)
-//      - role: string (required, 'admin' | 'resident')
-//      - displayName: string (optional, 0..100 chars)
-//      - active: bool (required)
-//      - createdAt: string (required, immutable, 1..64 chars)
+// 6. Collection: buildings/{buildingId}/auditLogs/{auditLogId} (strictly private)
+// 7. Collection: buildings/{buildingId}/members/{userId} (strictly private)
+// 8. Collection: buildings/{buildingId}/private/{docId} (strictly private:
+//    hashed admin PIN, rate limits, and session tokens for Cloud Functions)
 //
 // =============================================================================
 
@@ -106,31 +95,8 @@ service cloud.firestore {
     // Helper Functions
     // =========================================================================
 
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    function memberPath(buildingId) {
-      return /databases/$(database)/documents/buildings/$(buildingId)/members/$(request.auth.uid);
-    }
-
     function settingsPath(buildingId) {
       return /databases/$(database)/documents/buildings/$(buildingId)/settings/general;
-    }
-
-    function isActiveMember(buildingId) {
-      return isAuthenticated() &&
-             exists(memberPath(buildingId)) &&
-             get(memberPath(buildingId)).data.active == true;
-    }
-
-    function isBuildingAdmin(buildingId) {
-      return isActiveMember(buildingId) &&
-             get(memberPath(buildingId)).data.role == 'admin';
     }
 
     function canResidentViewExpenses(buildingId) {
@@ -138,301 +104,58 @@ service cloud.firestore {
              get(settingsPath(buildingId)).data.residentCanViewExpenses == true;
     }
 
-    function hasRequiredFields(fields) {
-      return request.resource.data.keys().hasAll(fields);
-    }
-
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
-    }
-
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
-
-    function isValidString(val, minLen, maxLen) {
-      return val is string && val.size() >= minLen && val.size() <= maxLen;
-    }
-
-    function isValidOptionalString(data, field, minLen, maxLen) {
-      return !(field in data) || isValidString(data[field], minLen, maxLen);
-    }
-
-    function isValidEmail(email) {
-      return email is string &&
-             email.size() <= 254 &&
-             email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
-    }
-
-    function isValidUrl(url) {
-      return url is string &&
-             url.size() <= 2048 &&
-             (url.matches("^https://.*") || url.matches("^http://.*"));
-    }
-
-    function isValidYear(year) {
-      return year is int && year >= 2023 && year <= 2100;
-    }
-
-    function isValidMonth(month) {
-      return month is int && month >= 0 && month <= 11;
-    }
-
-    function isNonNegativePaise(amount) {
-      return amount is int && amount >= 0 && amount <= 1000000000;
-    }
-
-    function isPositivePaise(amount) {
-      return amount is int && amount > 0 && amount <= 1000000000;
-    }
-
-    function validFinancialStatusTransition() {
-      return request.resource.data.status == resource.data.status ||
-             (resource.data.status == 'active' &&
-              request.resource.data.status in ['reversed', 'corrected']);
-    }
-
-    // =========================================================================
-    // Domain Validators
-    // =========================================================================
-
-    function isValidBuildingSettings(data) {
-      let requiredFields = [
-        'buildingHeading', 'startingYear', 'openingBalancePaise',
-        'defaultMonthlyDuePaise', 'language', 'residentCanViewExpenses',
-        'residentCanDownloadPdf', 'residentCanDownloadExcel', 'columns',
-        'updatedAt', 'updatedBy'
-      ];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(requiredFields) &&
-             isValidString(data.buildingHeading, 1, 200) &&
-             isValidYear(data.startingYear) &&
-             isNonNegativePaise(data.openingBalancePaise) &&
-             isNonNegativePaise(data.defaultMonthlyDuePaise) &&
-             data.language in ['en', 'bn'] &&
-             data.residentCanViewExpenses is bool &&
-             data.residentCanDownloadPdf is bool &&
-             data.residentCanDownloadExcel is bool &&
-             data.columns is list && data.columns.size() >= 1 && data.columns.size() <= 30 &&
-             isValidString(data.updatedAt, 1, 64) &&
-             isValidString(data.updatedBy, 1, 128);
-    }
-
-    function isValidFlat(data) {
-      let requiredFields = ['flatNumber', 'flatName', 'active', 'createdAt', 'updatedAt'];
-      let allowedFields = ['flatNumber', 'flatName', 'active', 'customValues', 'createdAt', 'updatedAt'];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             isValidString(data.flatNumber, 1, 32) &&
-             isValidString(data.flatName, 0, 100) &&
-             data.active is bool &&
-             (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 30)) &&
-             isValidString(data.createdAt, 1, 64) &&
-             isValidString(data.updatedAt, 1, 64);
-    }
-
-    function isValidMonthlyDue(data) {
-      let requiredFields = [
-        'flatId', 'year', 'month', 'dueAmountPaise', 'paidAmountPaise',
-        'createdAt', 'updatedAt'
-      ];
-      let allowedFields = [
-        'flatId', 'year', 'month', 'dueAmountPaise', 'paidAmountPaise',
-        'customValues', 'createdAt', 'updatedAt'
-      ];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             isValidString(data.flatId, 1, 128) &&
-             isValidYear(data.year) &&
-             isValidMonth(data.month) &&
-             isNonNegativePaise(data.dueAmountPaise) &&
-             isNonNegativePaise(data.paidAmountPaise) &&
-             (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 30)) &&
-             isValidString(data.createdAt, 1, 64) &&
-             isValidString(data.updatedAt, 1, 64);
-    }
-
-    function isValidPayment(data) {
-      let requiredFields = [
-        'dueId', 'flatId', 'year', 'month', 'amountPaise', 'paymentDate',
-        'remarks', 'status', 'createdAt', 'createdBy'
-      ];
-      let allowedFields = [
-        'dueId', 'flatId', 'year', 'month', 'amountPaise', 'paymentDate',
-        'remarks', 'status', 'reversesPaymentId', 'idempotencyKey',
-        'createdAt', 'createdBy'
-      ];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             isValidString(data.dueId, 1, 128) &&
-             isValidString(data.flatId, 1, 128) &&
-             isValidYear(data.year) &&
-             isValidMonth(data.month) &&
-             isPositivePaise(data.amountPaise) &&
-             isValidString(data.paymentDate, 1, 32) &&
-             isValidString(data.remarks, 0, 500) &&
-             data.status in ['active', 'reversed', 'corrected'] &&
-             isValidOptionalString(data, 'reversesPaymentId', 1, 128) &&
-             isValidOptionalString(data, 'idempotencyKey', 1, 128) &&
-             isValidString(data.createdAt, 1, 64) &&
-             isValidString(data.createdBy, 1, 128);
-    }
-
-    function isValidExpense(data) {
-      let requiredFields = [
-        'category', 'amountPaise', 'billingYear', 'billingMonth',
-        'paymentDate', 'remarks', 'status', 'createdAt', 'updatedAt', 'createdBy'
-      ];
-      let allowedFields = [
-        'category', 'amountPaise', 'billingYear', 'billingMonth',
-        'paymentDate', 'remarks', 'receiptUrl', 'receiptPath', 'receiptName',
-        'status', 'createdAt', 'updatedAt', 'createdBy'
-      ];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             data.category == 'Electricity Bill' &&
-             isPositivePaise(data.amountPaise) &&
-             isValidYear(data.billingYear) &&
-             isValidMonth(data.billingMonth) &&
-             isValidString(data.paymentDate, 1, 32) &&
-             isValidString(data.remarks, 0, 500) &&
-             (!('receiptUrl' in data) || isValidUrl(data.receiptUrl)) &&
-             isValidOptionalString(data, 'receiptPath', 1, 512) &&
-             isValidOptionalString(data, 'receiptName', 1, 256) &&
-             data.status in ['active', 'corrected', 'reversed'] &&
-             isValidString(data.createdAt, 1, 64) &&
-             isValidString(data.updatedAt, 1, 64) &&
-             isValidString(data.createdBy, 1, 128);
-    }
-
-    function isValidAuditLog(data) {
-      let requiredFields = [
-        'action', 'entityType', 'entityId', 'summary',
-        'actorUid', 'actorEmail', 'createdAt'
-      ];
-      let allowedFields = [
-        'action', 'entityType', 'entityId', 'summary',
-        'before', 'after', 'actorUid', 'actorEmail', 'createdAt'
-      ];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             isValidString(data.action, 1, 100) &&
-             data.entityType in ['settings', 'flat', 'due', 'payment', 'expense', 'member'] &&
-             isValidString(data.entityId, 1, 128) &&
-             isValidString(data.summary, 1, 500) &&
-             (!('before' in data) || data.before == null || (data.before is map && data.before.size() <= 50)) &&
-             (!('after' in data) || data.after == null || (data.after is map && data.after.size() <= 50)) &&
-             data.actorUid is string && data.actorUid == request.auth.uid &&
-             isValidString(data.actorEmail, 3, 254) &&
-             isValidString(data.createdAt, 1, 64);
-    }
-
-    function isValidMember(data, userId) {
-      let requiredFields = ['uid', 'email', 'role', 'active', 'createdAt'];
-      let allowedFields = ['uid', 'email', 'role', 'displayName', 'active', 'createdAt'];
-      return hasRequiredFields(requiredFields) &&
-             hasOnlyAllowedFields(allowedFields) &&
-             data.uid is string && data.uid == userId &&
-             isValidString(data.uid, 1, 128) &&
-             isValidEmail(data.email) &&
-             data.role in ['admin', 'resident'] &&
-             isValidOptionalString(data, 'displayName', 0, 100) &&
-             data.active is bool &&
-             isValidString(data.createdAt, 1, 64);
-    }
-
     // =========================================================================
     // Building Collection Rules
     // =========================================================================
 
     match /buildings/{buildingId} {
-      // Disallow direct read/write on the building root document unless explicitly modeled
+      // Disallow direct read/write on the building root document
       allow read, write: if false;
 
       // 1. Settings (buildings/{buildingId}/settings/general)
       match /settings/general {
-        allow read: if isActiveMember(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidBuildingSettings(request.resource.data);
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidBuildingSettings(request.resource.data);
-        allow delete: if false;
+        allow get: if true;
+        allow list, write: if false;
       }
 
       // 2. Flats (buildings/{buildingId}/flats/{flatId})
       match /flats/{flatId} {
-        allow read: if isActiveMember(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidFlat(request.resource.data);
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidFlat(request.resource.data) &&
-                         areImmutableFieldsUnchanged(['createdAt']);
-        allow delete: if isBuildingAdmin(buildingId);
+        allow get, list: if true;
+        allow write: if false;
       }
 
       // 3. Monthly Dues (buildings/{buildingId}/monthlyDues/{dueId})
       match /monthlyDues/{dueId} {
-        allow read: if isActiveMember(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidMonthlyDue(request.resource.data);
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidMonthlyDue(request.resource.data) &&
-                         areImmutableFieldsUnchanged(['flatId', 'year', 'month', 'createdAt']);
-        allow delete: if false;
+        allow get, list: if true;
+        allow write: if false;
       }
 
       // 4. Payments (buildings/{buildingId}/payments/{paymentId})
       match /payments/{paymentId} {
-        allow read: if isActiveMember(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidPayment(request.resource.data) &&
-                         request.resource.data.createdBy == request.auth.uid;
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidPayment(request.resource.data) &&
-                         areImmutableFieldsUnchanged([
-                           'dueId', 'flatId', 'year', 'month',
-                           'amountPaise', 'createdAt', 'createdBy'
-                         ]) &&
-                         validFinancialStatusTransition();
-        allow delete: if false;
+        allow get, list: if true;
+        allow write: if false;
       }
 
       // 5. Expenses (buildings/{buildingId}/expenses/{expenseId})
       match /expenses/{expenseId} {
-        allow read: if isBuildingAdmin(buildingId) ||
-                       (isActiveMember(buildingId) && canResidentViewExpenses(buildingId));
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidExpense(request.resource.data) &&
-                         request.resource.data.createdBy == request.auth.uid;
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidExpense(request.resource.data) &&
-                         areImmutableFieldsUnchanged(['createdAt', 'createdBy']) &&
-                         validFinancialStatusTransition();
-        allow delete: if false;
+        allow get, list: if canResidentViewExpenses(buildingId);
+        allow write: if false;
       }
 
       // 6. Audit Logs (buildings/{buildingId}/auditLogs/{auditLogId})
       match /auditLogs/{auditLogId} {
-        allow read: if isActiveMember(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidAuditLog(request.resource.data);
-        allow update: if false;
-        allow delete: if false;
+        allow read, write: if false;
       }
 
       // 7. Members (buildings/{buildingId}/members/{userId})
       match /members/{userId} {
-        allow read: if (isOwner(userId) && isActiveMember(buildingId)) ||
-                       isBuildingAdmin(buildingId);
-        allow create: if isBuildingAdmin(buildingId) &&
-                         isValidMember(request.resource.data, userId);
-        allow update: if isBuildingAdmin(buildingId) &&
-                         isValidMember(request.resource.data, userId) &&
-                         areImmutableFieldsUnchanged(['uid', 'createdAt']) &&
-                         !(request.auth.uid == userId &&
-                           request.resource.data.role != resource.data.role);
-        allow delete: if isBuildingAdmin(buildingId) &&
-                         request.auth.uid != userId;
+        allow read, write: if false;
+      }
+
+      // 8. Private Backend State (buildings/{buildingId}/private/{docId})
+      // Stores hashed PIN, rate limits, and sessions for Admin SDK only.
+      match /private/{docId} {
+        allow read, write: if false;
       }
     }
   }

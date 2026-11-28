@@ -2,13 +2,11 @@ import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useLedger } from '../hooks/useLedger';
 import { t } from '../utils/i18n';
-import { AuthModal } from './AuthModal';
+import { AdminPinModal } from './AdminPinModal';
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     firebaseReady,
-    user,
-    member,
     isAdmin,
     isOnline,
     saveState,
@@ -17,10 +15,10 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
     lang,
     setLang,
     settings,
-    signOutUser,
+    lockAdmin,
   } = useLedger();
 
-  const [authOpen, setAuthOpen] = useState(false);
+  const [pinOpen, setPinOpen] = useState(false);
   const dict = t(lang);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -87,27 +85,27 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
               </span>
             )}
 
-            {user ? (
+            {isAdmin ? (
               <button
                 type="button"
-                onClick={() => void signOutUser()}
+                onClick={() => void lockAdmin()}
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  logout
+                  lock
                 </span>
-                <span>{dict.signOut}</span>
+                <span>Lock Admin</span>
               </button>
             ) : (
               <button
                 type="button"
-                onClick={() => setAuthOpen(true)}
+                onClick={() => setPinOpen(true)}
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  login
+                  pin
                 </span>
-                <span>{dict.signInAdmin}</span>
+                <span>Admin PIN</span>
               </button>
             )}
 
@@ -181,30 +179,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           </div>
         )}
 
-        {firebaseReady && !user && (
-          <div className="rounded-md border border-light-outline-variant bg-light-surface-container-low px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-            <p className="font-body text-body-lg text-light-on-surface-variant">
-              Sign in with your building account to view synchronized financial records.
-            </p>
-            <button
-              type="button"
-              onClick={() => setAuthOpen(true)}
-              className="min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg shrink-0"
-            >
-              {dict.signInAdmin}
-            </button>
-          </div>
-        )}
-
-        {firebaseReady && user && !member?.active && (
-          <div
-            role="alert"
-            className="rounded-md border border-warning bg-warning-container text-on-warning-container px-gutter-lg py-gutter-md font-body text-body-lg"
-          >
-            Your account ({user.email}) is signed in, but is not yet registered as an active member of this building. Ask a building administrator to add your user ID ({user.uid}) to the building members list.
-          </div>
-        )}
-
         {dataError && (
           <div
             role="alert"
@@ -217,7 +191,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {children}
       </main>
 
-      <AuthModal open={authOpen} onClose={() => setAuthOpen(false)} />
+      <AdminPinModal open={pinOpen} onClose={() => setPinOpen(false)} />
     </div>
   );
 };

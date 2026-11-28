@@ -6,13 +6,13 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, setDoc } from 'firebase/firestore';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 const EMULATOR_HOST = process.env.FIRESTORE_EMULATOR_HOST;
 const describeWithEmulator = EMULATOR_HOST ? describe : describe.skip;
 
-describeWithEmulator('Firestore Security Rules', () => {
+describeWithEmulator('Firestore Security Rules (Public Read-Only + Locked Writes)', () => {
   let testEnv: RulesTestEnvironment;
   const buildingId = 'test-building';
 
@@ -30,20 +30,6 @@ describeWithEmulator('Firestore Security Rules', () => {
 
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, `buildings/${buildingId}/members/admin1`), {
-        uid: 'admin1',
-        email: 'admin@example.com',
-        role: 'admin',
-        active: true,
-        createdAt: '2026-01-01',
-      });
-      await setDoc(doc(db, `buildings/${buildingId}/members/res1`), {
-        uid: 'res1',
-        email: 'res@example.com',
-        role: 'resident',
-        active: true,
-        createdAt: '2026-01-01',
-      });
       await setDoc(doc(db, `buildings/${buildingId}/settings/general`), {
         buildingHeading: 'Test Building',
         startingYear: 2023,
@@ -54,8 +40,26 @@ describeWithEmulator('Firestore Security Rules', () => {
         residentCanDownloadPdf: true,
         residentCanDownloadExcel: false,
         columns: [],
-        updatedAt: '2026-01-01',
-        updatedBy: 'admin1',
+      });
+      await setDoc(doc(db, `buildings/${buildingId}/flats/f1`), {
+        flatNumber: '101',
+        flatName: '',
+        active: true,
+      });
+      await setDoc(doc(db, `buildings/${buildingId}/expenses/e1`), {
+        category: 'Electricity Bill',
+        amountPaise: 50000,
+        billingYear: 2026,
+        billingMonth: 10,
+        paymentDate: '2026-11-10',
+        remarks: '',
+        status: 'active',
+      });
+      await setDoc(doc(db, `buildings/${buildingId}/auditLogs/a1`), {
+        action: 'TEST',
+      });
+      await setDoc(doc(db, `buildings/${buildingId}/private/adminConfig`), {
+        pinHash: 'salt:hash',
       });
     });
   });
@@ -64,42 +68,27 @@ describeWithEmulator('Firestore Security Rules', () => {
     if (testEnv) await testEnv.cleanup();
   });
 
-  it('allows active residents to read settings, but blocks writes and admin self-elevation', async () => {
-    const resDb = testEnv.authenticatedContext('res1').firestore();
-    await assertSucceeds(getDoc(doc(resDb, `buildings/${buildingId}/settings/general`)));
-    await assertFails(
-      setDoc(doc(resDb, `buildings/${buildingId}/flats/f1`), {
-        flatNumber: '101',
-        flatName: '',
-        active: true,
-        createdAt: '2026-01-01',
-        updatedAt: '2026-01-01',
-      })
-    );
-    await assertFails(
-      setDoc(doc(resDb, `buildings/${buildingId}/members/res1`), {
-        uid: 'res1',
-        email: 'res@example.com',
-        role: 'admin',
-        active: true,
-        createdAt: '2026-01-01',
-      })
-    );
+  it('allows public read-only access to approved building collections without login', async () => {
+    const anonDb = testEnv.unauthenticatedContext().firestore();
+    await assertSucceeds(getDoc(doc(anonDb, `buildings/${buildingId}/settings/general`)));
+    await assertSucceeds(getDocs(collection(anonDb, `buildings/${buildingId}/flats`)));
+    await assertSucceeds(getDocs(collection(anonDb, `buildings/${buildingId}/expenses`)));
   });
 
-  it('allows active admins to write valid flats and blocks unauthenticated reads', async () => {
+  it('denies client reads to private/sensitive collections and denies all client writes', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
-    await assertFails(getDoc(doc(anonDb, `buildings/${buildingId}/settings/general`)));
-
-    const adminDb = testEnv.authenticatedContext('admin1').firestore();
-    await assertSucceeds(
-      setDoc(doc(adminDb, `buildings/${buildingId}/flats/f1`), {
-        flatNumber: '101',
+    await assertFails(getDoc(doc(anonDb, `buildings/${buildingId}/auditLogs/a1`)));
+    await assertFails(getDoc(doc(anonDb, `buildings/${buildingId}/private/adminConfig`)));
+    await assertFails(
+      setDoc(doc(anonDb, `buildings/${buildingId}/flats/f2`), {
+        flatNumber: '102',
         flatName: '',
         active: true,
-        customValues: {},
-        createdAt: '2026-01-01',
-        updatedAt: '2026-01-01',
+      })
+    );
+    await assertFails(
+      setDoc(doc(anonDb, `buildings/${buildingId}/payments/p1`), {
+        amountPaise: 100000,
       })
     );
   });

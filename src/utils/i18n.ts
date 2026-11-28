@@ -165,12 +165,12 @@ const EN: Translations = {
   optionalRemarks: 'Optional Remarks',
   expenditureHistory: 'Expenditure History',
   residentReadOnlyExpenses:
-    'You are viewing in Resident (Read-Only) mode. Sign in as an Administrator to add or edit expenses.',
+    'You are viewing in Resident (Read-Only) mode. Unlock Administrator mode using the Admin PIN button at the top right to add or edit expenses.',
   settingsTitle: 'Administrator Settings',
   settingsSubtitle:
     'Configure building details, flats, table columns, language, and resident permissions.',
   settingsReadOnlyNotice:
-    'Settings can only be changed by an Administrator. Sign in as Administrator at the top right to edit.',
+    'Settings can only be changed by an Administrator. Use the Admin PIN button at the top right to unlock editing.',
   buildingSetup: 'Building & Ledger Setup',
   buildingTitleLabel: 'Building Heading',
   startingYearLabel: 'Starting Financial Year',
@@ -245,11 +245,11 @@ const BN: Translations = {
   optionalRemarks: 'মন্তব্য (ঐচ্ছিক)',
   expenditureHistory: 'খরচের তালিকা',
   residentReadOnlyExpenses:
-    'আপনি শুধুমাত্র দেখার মোডে আছেন। খরচ যোগ বা পরিবর্তন করতে প্রশাসক হিসেবে লগইন করুন।',
+    'আপনি শুধুমাত্র দেখার মোডে আছেন। খরচ যোগ বা পরিবর্তন করতে উপরে ডানদিকে Admin PIN ব্যবহার করুন।',
   settingsTitle: 'প্রশাসক সেটিংস',
   settingsSubtitle: 'ভবনের তথ্য, ফ্ল্যাট, কলাম, ভাষা এবং বাসিন্দাদের অনুমতি সেট করুন।',
   settingsReadOnlyNotice:
-    'সেটিংস শুধুমাত্র প্রশাসক পরিবর্তন করতে পারবেন। উপরে ডানদিকে প্রশাসক লগইন করুন।',
+    'সেটিংস শুধুমাত্র প্রশাসক পরিবর্তন করতে পারবেন। উপরে ডানদিকে Admin PIN বোতাম ব্যবহার করুন।',
   buildingSetup: 'ভবন ও হিসাব সেটআপ',
   buildingTitleLabel: 'ভবনের শিরোনাম',
   startingYearLabel: 'শুরুর অর্থবছর',

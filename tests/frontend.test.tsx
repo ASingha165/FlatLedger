@@ -10,11 +10,10 @@ import { DEFAULT_SETTINGS } from '../src/services/ledgerService';
 const mockLedgerValue = {
   buildingId: 'default-building',
   firebaseReady: true,
+  adminApiConfigured: false,
   user: null,
-  member: null,
   role: 'resident' as const,
   isAdmin: false,
-  authLoading: false,
   dataLoading: false,
   dataError: null,
   isOnline: true,
@@ -29,16 +28,16 @@ const mockLedgerValue = {
   payments: [],
   expenses: [],
   auditLogs: [],
-  signIn: vi.fn(),
-  signOutUser: vi.fn(),
+  unlockAdmin: vi.fn(),
+  lockAdmin: vi.fn(),
 };
 
 vi.mock('../src/hooks/useLedger', () => ({
   useLedger: () => mockLedgerValue,
 }));
 
-describe('Frontend Pages (Empty & Role-Based States)', () => {
-  it('renders Dashboard with zeroed empty states and no fictional data', () => {
+describe('Frontend Pages (Public Read-Only & No Sign-In)', () => {
+  it('renders Dashboard immediately without login and with zero fictional data', () => {
     render(
       <MemoryRouter>
         <DashboardPage />
@@ -53,7 +52,7 @@ describe('Frontend Pages (Empty & Role-Based States)', () => {
     expect(screen.getByText('No expenses recorded yet')).toBeInTheDocument();
   });
 
-  it('renders Monthly Records in resident read-only mode without admin buttons', () => {
+  it('renders Monthly Records in public read-only mode without admin buttons', () => {
     render(
       <MemoryRouter>
         <MonthlyRecordsPage />
@@ -65,7 +64,7 @@ describe('Frontend Pages (Empty & Role-Based States)', () => {
     expect(screen.getByText(/No flats have been added yet/i)).toBeInTheDocument();
   });
 
-  it('renders Expenses in resident read-only mode', () => {
+  it('renders Expenses in public read-only mode', () => {
     render(
       <MemoryRouter>
         <ExpensesPage />
@@ -75,7 +74,7 @@ describe('Frontend Pages (Empty & Role-Based States)', () => {
     expect(screen.getByText(/Resident \(Read-Only\) mode/i)).toBeInTheDocument();
   });
 
-  it('renders Settings locked for non-admin users', () => {
+  it('renders Settings locked for non-admin visitors', () => {
     render(
       <MemoryRouter>
         <SettingsPage />
