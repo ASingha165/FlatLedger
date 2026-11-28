@@ -94,7 +94,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
                   lock
                 </span>
-                <span>Lock Admin</span>
+                <span>Lock Admin Mode</span>
               </button>
             ) : (
               <button
@@ -102,10 +102,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 onClick={() => setPinOpen(true)}
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
               >
-                <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  pin
-                </span>
-                <span>Admin PIN</span>
+                <span>🔒 Admin Mode</span>
               </button>
             )}
 

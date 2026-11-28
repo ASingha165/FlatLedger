@@ -1,14 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_BUILDING_ID, isFirebaseConfigured } from '../firebase/config';
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import { auth, DEFAULT_BUILDING_ID, isFirebaseConfigured } from '../firebase/config';
 import {
   DEFAULT_SETTINGS,
-  isAdminBackendConfigured,
-  lockAdminSession,
+  fetchMemberRole,
   subscribeToBuildingData,
-  verifyAdminPinSession,
 } from '../services/ledgerService';
 import type {
   AuditLog,
+  BuildingMember,
   BuildingSettings,
   ExpenseRecord,
   Flat,
@@ -19,18 +24,14 @@ import type {
   UserRole,
 } from '../types';
 
-interface AdminSessionUser {
-  uid: string;
-  email: string;
-}
-
 interface LedgerContextValue {
   buildingId: string;
   firebaseReady: boolean;
-  adminApiConfigured: boolean;
-  user: AdminSessionUser | null;
+  user: User | null;
+  member: BuildingMember | null;
   role: UserRole;
   isAdmin: boolean;
+  adminUnlocked: boolean;
   dataLoading: boolean;
   dataError: string | null;
   isOnline: boolean;
@@ -45,7 +46,7 @@ interface LedgerContextValue {
   payments: PaymentRecord[];
   expenses: ExpenseRecord[];
   auditLogs: AuditLog[];
-  unlockAdmin: (pin: string) => Promise<void>;
+  unlockAdmin: (email: string, password: string) => Promise<void>;
   lockAdmin: () => Promise<void>;
 }
 
@@ -53,7 +54,9 @@ const LedgerContext = createContext<LedgerContextValue | null>(null);
 
 export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const buildingId = DEFAULT_BUILDING_ID;
-  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [member, setMember] = useState<BuildingMember | null>(null);
+  const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
   const [dataLoading, setDataLoading] = useState<boolean>(isFirebaseConfigured);
   const [dataError, setDataError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -68,7 +71,7 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [dues, setDues] = useState<MonthlyDue[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
-  const [auditLogs] = useState<AuditLog[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
   useEffect(() => {
     const handleOnline = () => setIsOnline(true);
@@ -81,7 +84,36 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, []);
 
-  // Immediately subscribe to public read-only Firestore data without requiring sign-in
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) return;
+
+    const unsub = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (nextUser) {
+        try {
+          const m = await fetchMemberRole(buildingId, nextUser.uid);
+          setMember(m);
+          const verified = Boolean(m && m.active && m.role === 'admin');
+          setAdminUnlocked(verified);
+        } catch {
+          setMember(null);
+          setAdminUnlocked(false);
+        }
+      } else {
+        setMember(null);
+        setAdminUnlocked(false);
+      }
+    });
+
+    return () => unsub();
+  }, [buildingId]);
+
+  const isAdmin = Boolean(
+    adminUnlocked && user && member && member.active && member.role === 'admin'
+  );
+  const role: UserRole = isAdmin ? 'admin' : 'resident';
+
+  // Public read-only subscription on page load without requiring login
   useEffect(() => {
     if (!isFirebaseConfigured) {
       setDataLoading(false);
@@ -102,6 +134,7 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         onDues: setDues,
         onPayments: setPayments,
         onExpenses: setExpenses,
+        onAuditLogs: setAuditLogs,
         onError: (err) => {
           setDataError(err.message);
           setDataLoading(false);
@@ -109,41 +142,56 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
       {
         includeExpenses: isAdmin || settings.residentCanViewExpenses,
+        includeAuditLogs: isAdmin,
       }
     );
 
     return () => unsub();
   }, [buildingId, isAdmin, settings.residentCanViewExpenses]);
 
-  const setSaveFeedback = (state: SaveState, message: string | null = null) => {
-    setSaveState(state);
-    setSaveMessage(message);
-  };
+  const setSaveFeedback = useCallback(
+    (state: SaveState, message: string | null = null) => {
+      setSaveState(state);
+      setSaveMessage(message);
+    },
+    []
+  );
 
-  const unlockAdmin = useCallback(async (pin: string) => {
-    await verifyAdminPinSession(buildingId, pin);
-    setIsAdmin(true);
-  }, [buildingId]);
+  const unlockAdmin = useCallback(
+    async (email: string, password: string) => {
+      if (!auth) throw new Error('Firebase Authentication is not configured.');
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const m = await fetchMemberRole(buildingId, cred.user.uid);
+      if (!m || !m.active || m.role !== 'admin') {
+        await signOut(auth);
+        throw new Error(
+          `Account ${cred.user.email} is not registered as an active building administrator (UID: ${cred.user.uid}).`
+        );
+      }
+      setMember(m);
+      setAdminUnlocked(true);
+    },
+    [buildingId]
+  );
 
   const lockAdmin = useCallback(async () => {
-    await lockAdminSession();
-    setIsAdmin(false);
+    setAdminUnlocked(false);
+    if (auth) {
+      await signOut(auth);
+    }
   }, []);
 
-  const role: UserRole = isAdmin ? 'admin' : 'resident';
-  const user: AdminSessionUser | null = isAdmin
-    ? { uid: 'admin-session', email: 'administrator' }
-    : null;
   const lang = langOverride ?? settings.language;
 
   const value = useMemo<LedgerContextValue>(
     () => ({
       buildingId,
       firebaseReady: isFirebaseConfigured,
-      adminApiConfigured: isAdminBackendConfigured,
       user,
+      member,
       role,
       isAdmin,
+      adminUnlocked,
       dataLoading,
       dataError,
       isOnline,
@@ -164,13 +212,16 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [
       buildingId,
       user,
+      member,
       role,
       isAdmin,
+      adminUnlocked,
       dataLoading,
       dataError,
       isOnline,
       saveState,
       saveMessage,
+      setSaveFeedback,
       lang,
       settings,
       flats,

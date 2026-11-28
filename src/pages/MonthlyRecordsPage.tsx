@@ -16,6 +16,7 @@ import { generateMonthlyExcel } from '../reports/excelReport';
 import { generateMonthlyPdf } from '../reports/pdfReport';
 import {
   addFlat,
+  deleteMonthlyDue,
   ensureMonthlyDuesForPeriod,
   recordMaintenancePayment,
   reverseOrCorrectPayment,
@@ -69,6 +70,7 @@ export const MonthlyRecordsPage: React.FC = () => {
   const [editDueFlat, setEditDueFlat] = useState<Flat | null>(null);
   const [editDueAmount, setEditDueAmount] = useState('');
   const [editCustomValues, setEditCustomValues] = useState<Record<string, string>>({});
+  const [confirmRemoveDueId, setConfirmRemoveDueId] = useState<string | null>(null);
 
   // Payment History & Correction Modal
   const [historyFlat, setHistoryFlat] = useState<Flat | null>(null);
@@ -847,21 +849,33 @@ export const MonthlyRecordsPage: React.FC = () => {
                   </label>
                 ))}
 
-              <div className="flex justify-end gap-gutter-sm">
+              <div className="flex flex-wrap justify-between gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => setEditDueFlat(null)}
-                  className="min-h-12 px-gutter-lg rounded border border-light-outline-variant font-body text-label-lg"
+                  onClick={() => {
+                    const dueId = buildMonthlyDueId(selectedYear, selectedMonth, editDueFlat.id);
+                    setConfirmRemoveDueId(dueId);
+                  }}
+                  className="min-h-12 px-gutter-md rounded border border-light-error text-light-error font-body text-label-lg"
                 >
-                  Cancel
+                  Remove Due
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="min-h-12 px-gutter-lg rounded bg-light-primary text-light-on-primary font-body text-label-lg"
-                >
-                  {submitting ? dict.saving : 'Save Due'}
-                </button>
+                <div className="flex gap-gutter-sm">
+                  <button
+                    type="button"
+                    onClick={() => setEditDueFlat(null)}
+                    className="min-h-12 px-gutter-lg rounded border border-light-outline-variant font-body text-label-lg"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="min-h-12 px-gutter-lg rounded bg-light-primary text-light-on-primary font-body text-label-lg"
+                  >
+                    {submitting ? dict.saving : 'Save Due'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
@@ -934,6 +948,28 @@ export const MonthlyRecordsPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(confirmRemoveDueId)}
+        title="Remove Monthly Due"
+        message="Remove this monthly due record? Any recorded payments will remain in history."
+        confirmLabel="Remove Due"
+        destructive
+        busy={submitting}
+        onConfirm={() => {
+          if (confirmRemoveDueId && user) {
+            void deleteMonthlyDue(buildingId, confirmRemoveDueId, {
+              uid: user.uid,
+              email: user.email || '',
+            }).then(() => {
+              setSaveFeedback('saved', 'Monthly due removed');
+              setEditDueFlat(null);
+            });
+          }
+          setConfirmRemoveDueId(null);
+        }}
+        onCancel={() => setConfirmRemoveDueId(null)}
+      />
 
       {/* Confirm Reverse/Correct Dialog */}
       <ConfirmDialog

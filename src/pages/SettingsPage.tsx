@@ -7,7 +7,7 @@ import {
 } from '../accounting/engine';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useLedger } from '../hooks/useLedger';
-import { addFlat, saveSettings, updateFlat } from '../services/ledgerService';
+import { addFlat, deleteFlat, saveSettings, updateFlat } from '../services/ledgerService';
 import type { BuildingSettings, Flat, TableColumnConfig } from '../types';
 import { t } from '../utils/i18n';
 
@@ -39,6 +39,7 @@ export const SettingsPage: React.FC = () => {
   const [editFlatNumber, setEditFlatNumber] = useState('');
   const [editFlatName, setEditFlatName] = useState('');
   const [confirmDeactivateFlat, setConfirmDeactivateFlat] = useState<Flat | null>(null);
+  const [confirmDeleteFlat, setConfirmDeleteFlat] = useState<Flat | null>(null);
   const [confirmRemoveCol, setConfirmRemoveCol] = useState<TableColumnConfig | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -494,6 +495,13 @@ export const SettingsPage: React.FC = () => {
                       >
                         {flat.active ? 'Deactivate' : 'Reactivate'}
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteFlat(flat)}
+                        className="min-h-10 px-gutter-sm rounded border border-light-error text-light-error font-body text-label-md"
+                      >
+                        Delete
+                      </button>
                     </div>
                   )}
                 </div>
@@ -674,6 +682,30 @@ export const SettingsPage: React.FC = () => {
           setConfirmDeactivateFlat(null);
         }}
         onCancel={() => setConfirmDeactivateFlat(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(confirmDeleteFlat)}
+        title="Delete Flat"
+        message={
+          confirmDeleteFlat
+            ? `Permanently delete flat "${confirmDeleteFlat.flatNumber}"? If this flat has historical payments, prefer Deactivate instead.`
+            : ''
+        }
+        confirmLabel="Delete Flat"
+        destructive
+        onConfirm={() => {
+          if (confirmDeleteFlat && user) {
+            void deleteFlat(
+              buildingId,
+              confirmDeleteFlat.id,
+              { uid: user.uid, email: user.email || '' },
+              confirmDeleteFlat
+            );
+          }
+          setConfirmDeleteFlat(null);
+        }}
+        onCancel={() => setConfirmDeleteFlat(null)}
       />
 
       <ConfirmDialog

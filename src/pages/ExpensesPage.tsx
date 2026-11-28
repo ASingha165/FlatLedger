@@ -6,6 +6,7 @@ import {
   rupeesToPaise,
   sumExpenses,
 } from '../accounting/engine';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useLedger } from '../hooks/useLedger';
 import { addExpense, correctExpense } from '../services/ledgerService';
 import type { ExpenseRecord } from '../types';
@@ -45,6 +46,7 @@ export const ExpensesPage: React.FC = () => {
   const [editAmount, setEditAmount] = useState('');
   const [editDate, setEditDate] = useState('');
   const [editRemarks, setEditRemarks] = useState('');
+  const [voidingExpense, setVoidingExpense] = useState<ExpenseRecord | null>(null);
 
   const totalExpensesPaise = useMemo(() => sumExpenses(expenses), [expenses]);
 
@@ -450,18 +452,29 @@ export const ExpensesPage: React.FC = () => {
                     </td>
                     {isAdmin && (
                       <td className="px-gutter-md py-gutter-md border-l border-light-outline-variant">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingExpense(exp);
-                            setEditAmount(String(paiseToRupees(exp.amountPaise)));
-                            setEditDate(exp.paymentDate);
-                            setEditRemarks(exp.remarks);
-                          }}
-                          className="min-h-10 px-gutter-md py-gutter-xs rounded border border-light-outline-variant font-body text-label-md text-light-primary hover:bg-primary-95"
-                        >
-                          Correct
-                        </button>
+                        <div className="flex gap-gutter-xs">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingExpense(exp);
+                              setEditAmount(String(paiseToRupees(exp.amountPaise)));
+                              setEditDate(exp.paymentDate);
+                              setEditRemarks(exp.remarks);
+                            }}
+                            className="min-h-10 px-gutter-md py-gutter-xs rounded border border-light-outline-variant font-body text-label-md text-light-primary hover:bg-primary-95"
+                          >
+                            Correct
+                          </button>
+                          {exp.status !== 'reversed' && (
+                            <button
+                              type="button"
+                              onClick={() => setVoidingExpense(exp)}
+                              className="min-h-10 px-gutter-md py-gutter-xs rounded border border-light-error font-body text-label-md text-light-error hover:bg-light-error-container"
+                            >
+                              Void
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -471,6 +484,38 @@ export const ExpensesPage: React.FC = () => {
           </table>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={Boolean(voidingExpense)}
+        title="Void Expense"
+        message={
+          voidingExpense
+            ? `Void this Electricity Bill of ${formatCurrency(voidingExpense.amountPaise, lang)}? It will be excluded from totals while preserving the audit trail.`
+            : ''
+        }
+        confirmLabel="Void Expense"
+        destructive
+        busy={submitting}
+        onConfirm={() => {
+          if (voidingExpense && user) {
+            void correctExpense(
+              buildingId,
+              voidingExpense,
+              {
+                amountPaise: voidingExpense.amountPaise,
+                billingYear: voidingExpense.billingYear,
+                billingMonth: voidingExpense.billingMonth,
+                paymentDate: voidingExpense.paymentDate,
+                remarks: voidingExpense.remarks || 'Voided by administrator',
+                status: 'reversed',
+              },
+              { uid: user.uid, email: user.email || '' }
+            ).then(() => setSaveFeedback('saved', 'Expense voided'));
+          }
+          setVoidingExpense(null);
+        }}
+        onCancel={() => setVoidingExpense(null)}
+      />
     </div>
   );
 };

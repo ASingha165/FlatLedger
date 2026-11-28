@@ -10,10 +10,11 @@ import { DEFAULT_SETTINGS } from '../src/services/ledgerService';
 const mockLedgerValue = {
   buildingId: 'default-building',
   firebaseReady: true,
-  adminApiConfigured: false,
   user: null,
+  member: null,
   role: 'resident' as const,
   isAdmin: false,
+  adminUnlocked: false,
   dataLoading: false,
   dataError: null,
   isOnline: true,
