@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminPinModal } from '../src/components/AdminPinModal';
 import { AdminSecurityPage } from '../src/pages/AdminSecurityPage';
 import { DashboardPage } from '../src/pages/DashboardPage';
 import { ExpensesPage } from '../src/pages/ExpensesPage';
@@ -11,7 +12,8 @@ import { DEFAULT_SETTINGS } from '../src/services/ledgerService';
 const mockLedgerValue = {
   buildingId: 'default-building',
   firebaseReady: true,
-  user: null as { uid: string; email: string } | null,
+  workerPinMode: false,
+  user: null as { uid: string; email: string | null } | null,
   member: null,
   role: 'resident' as const,
   isAdmin: false,
@@ -30,8 +32,12 @@ const mockLedgerValue = {
   payments: [],
   expenses: [],
   auditLogs: [],
+  unlockWithPin: vi.fn(),
   unlockAdmin: vi.fn(),
   lockAdmin: vi.fn(),
+  changeAdminPin: vi.fn(),
+  requestPinRecovery: vi.fn(),
+  confirmPinRecovery: vi.fn(),
   changeAdminPassword: vi.fn(),
   sendAdminRecoveryEmail: vi.fn(),
 };
@@ -42,6 +48,7 @@ vi.mock('../src/hooks/useLedger', () => ({
 
 describe('Frontend Pages (Public Read-Only & Admin Security)', () => {
   beforeEach(() => {
+    mockLedgerValue.workerPinMode = false;
     mockLedgerValue.isAdmin = false;
     mockLedgerValue.adminUnlocked = false;
     mockLedgerValue.user = null;
@@ -154,6 +161,38 @@ describe('Frontend Pages (Public Read-Only & Admin Security)', () => {
         'oldpass123',
         'newpass123'
       );
+    });
+  });
+
+  it('renders 6-digit PIN modal and /admin/security PIN recovery in Worker PIN mode', async () => {
+    mockLedgerValue.workerPinMode = true;
+    mockLedgerValue.unlockWithPin.mockResolvedValueOnce(undefined);
+    mockLedgerValue.confirmPinRecovery.mockResolvedValueOnce(undefined);
+
+    render(
+      <MemoryRouter initialEntries={['/admin/security?recoveryToken=tok123']}>
+        <AdminPinModal open onClose={vi.fn()} />
+        <AdminSecurityPage />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Forgot PIN?')).toBeInTheDocument();
+    const pinInput = screen.getAllByLabelText('Enter 6-digit PIN')[0];
+    fireEvent.change(pinInput, { target: { value: '123456' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Unlock Admin Mode' })[0]);
+
+    await waitFor(() => {
+      expect(mockLedgerValue.unlockWithPin).toHaveBeenCalledWith('123456');
+    });
+
+    const newPinInput = screen.getByLabelText('New 6-digit PIN');
+    const confirmPinInput = screen.getByLabelText('Confirm PIN');
+    fireEvent.change(newPinInput, { target: { value: '654321' } });
+    fireEvent.change(confirmPinInput, { target: { value: '654321' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Reset PIN' }));
+
+    await waitFor(() => {
+      expect(mockLedgerValue.confirmPinRecovery).toHaveBeenCalledWith('tok123', '654321');
     });
   });
 });

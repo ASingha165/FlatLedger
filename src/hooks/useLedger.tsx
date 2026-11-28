@@ -13,7 +13,13 @@ import { auth, DEFAULT_BUILDING_ID, isFirebaseConfigured } from '../firebase/con
 import {
   DEFAULT_SETTINGS,
   fetchMemberRole,
+  isWorkerPinMode,
   subscribeToBuildingData,
+  workerChangePin,
+  workerConfirmPinRecovery,
+  workerLogout,
+  workerRequestPinRecovery,
+  workerVerifyPin,
 } from '../services/ledgerService';
 import type {
   AuditLog,
@@ -31,7 +37,8 @@ import type {
 interface LedgerContextValue {
   buildingId: string;
   firebaseReady: boolean;
-  user: User | null;
+  workerPinMode: boolean;
+  user: { uid: string; email: string | null } | null;
   member: BuildingMember | null;
   role: UserRole;
   isAdmin: boolean;
@@ -50,8 +57,12 @@ interface LedgerContextValue {
   payments: PaymentRecord[];
   expenses: ExpenseRecord[];
   auditLogs: AuditLog[];
+  unlockWithPin: (pin: string) => Promise<void>;
   unlockAdmin: (email: string, password: string) => Promise<void>;
   lockAdmin: () => Promise<void>;
+  changeAdminPin: (currentPin: string, newPin: string) => Promise<void>;
+  requestPinRecovery: (email: string) => Promise<void>;
+  confirmPinRecovery: (token: string, newPin: string) => Promise<void>;
   changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<void>;
   sendAdminRecoveryEmail: (email: string) => Promise<void>;
 }
@@ -60,7 +71,7 @@ const LedgerContext = createContext<LedgerContextValue | null>(null);
 
 export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const buildingId = DEFAULT_BUILDING_ID;
-  const [user, setUser] = useState<User | null>(null);
+  const [fbUser, setFbUser] = useState<User | null>(null);
   const [member, setMember] = useState<BuildingMember | null>(null);
   const [adminUnlocked, setAdminUnlocked] = useState<boolean>(false);
   const [dataLoading, setDataLoading] = useState<boolean>(isFirebaseConfigured);
@@ -91,10 +102,10 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   useEffect(() => {
-    if (!isFirebaseConfigured || !auth) return;
+    if (isWorkerPinMode || !isFirebaseConfigured || !auth) return;
 
     const unsub = onAuthStateChanged(auth, async (nextUser) => {
-      setUser(nextUser);
+      setFbUser(nextUser);
       if (nextUser) {
         try {
           const m = await fetchMemberRole(buildingId, nextUser.uid);
@@ -114,12 +125,11 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return () => unsub();
   }, [buildingId]);
 
-  const isAdmin = Boolean(
-    adminUnlocked && user && member && member.active && member.role === 'admin'
-  );
+  const isAdmin = isWorkerPinMode
+    ? adminUnlocked
+    : Boolean(adminUnlocked && fbUser && member && member.active && member.role === 'admin');
   const role: UserRole = isAdmin ? 'admin' : 'resident';
 
-  // Public read-only subscription on page load without requiring login
   useEffect(() => {
     if (!isFirebaseConfigured) {
       setDataLoading(false);
@@ -148,7 +158,7 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
       {
         includeExpenses: isAdmin || settings.residentCanViewExpenses,
-        includeAuditLogs: isAdmin,
+        includeAuditLogs: isAdmin && !isWorkerPinMode,
       }
     );
 
@@ -161,6 +171,14 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setSaveMessage(message);
     },
     []
+  );
+
+  const unlockWithPin = useCallback(
+    async (pin: string) => {
+      await workerVerifyPin(buildingId, pin);
+      setAdminUnlocked(true);
+    },
+    [buildingId]
   );
 
   const unlockAdmin = useCallback(
@@ -182,10 +200,35 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const lockAdmin = useCallback(async () => {
     setAdminUnlocked(false);
-    if (auth) {
+    if (isWorkerPinMode) {
+      await workerLogout();
+    } else if (auth) {
       await signOut(auth);
     }
   }, []);
+
+  const changeAdminPin = useCallback(
+    async (currentPin: string, newPin: string) => {
+      await workerChangePin(buildingId, currentPin, newPin);
+      setAdminUnlocked(false);
+    },
+    [buildingId]
+  );
+
+  const requestPinRecovery = useCallback(
+    async (email: string) => {
+      await workerRequestPinRecovery(buildingId, email);
+    },
+    [buildingId]
+  );
+
+  const confirmPinRecovery = useCallback(
+    async (token: string, newPin: string) => {
+      await workerConfirmPinRecovery(buildingId, token, newPin);
+      setAdminUnlocked(false);
+    },
+    [buildingId]
+  );
 
   const changeAdminPassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
@@ -211,10 +254,19 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const lang = langOverride ?? settings.language;
 
-  const value = useMemo<LedgerContextValue>(
-    () => ({
+  const value = useMemo<LedgerContextValue>(() => {
+    const user = isWorkerPinMode
+      ? adminUnlocked
+        ? { uid: 'admin-pin', email: 'administrator' }
+        : null
+      : fbUser
+        ? { uid: fbUser.uid, email: fbUser.email }
+        : null;
+
+    return {
       buildingId,
       firebaseReady: isFirebaseConfigured,
+      workerPinMode: isWorkerPinMode,
       user,
       member,
       role,
@@ -234,37 +286,44 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       payments,
       expenses,
       auditLogs,
+      unlockWithPin,
       unlockAdmin,
       lockAdmin,
+      changeAdminPin,
+      requestPinRecovery,
+      confirmPinRecovery,
       changeAdminPassword,
       sendAdminRecoveryEmail,
-    }),
-    [
-      buildingId,
-      user,
-      member,
-      role,
-      isAdmin,
-      adminUnlocked,
-      dataLoading,
-      dataError,
-      isOnline,
-      saveState,
-      saveMessage,
-      setSaveFeedback,
-      lang,
-      settings,
-      flats,
-      dues,
-      payments,
-      expenses,
-      auditLogs,
-      unlockAdmin,
-      lockAdmin,
-      changeAdminPassword,
-      sendAdminRecoveryEmail,
-    ]
-  );
+    };
+  }, [
+    buildingId,
+    fbUser,
+    member,
+    role,
+    isAdmin,
+    adminUnlocked,
+    dataLoading,
+    dataError,
+    isOnline,
+    saveState,
+    saveMessage,
+    setSaveFeedback,
+    lang,
+    settings,
+    flats,
+    dues,
+    payments,
+    expenses,
+    auditLogs,
+    unlockWithPin,
+    unlockAdmin,
+    lockAdmin,
+    changeAdminPin,
+    requestPinRecovery,
+    confirmPinRecovery,
+    changeAdminPassword,
+    sendAdminRecoveryEmail,
+  ]);
 
   return <LedgerContext.Provider value={value}>{children}</LedgerContext.Provider>;
 };

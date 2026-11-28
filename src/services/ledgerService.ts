@@ -49,6 +49,11 @@ export const DEFAULT_SETTINGS: BuildingSettings = {
   columns: DEFAULT_COLUMNS,
 };
 
+const ADMIN_API_BASE = (import.meta.env.VITE_ADMIN_API_URL || '').replace(/\/$/, '');
+export const isWorkerPinMode = Boolean(ADMIN_API_BASE);
+
+let activeCsrfToken: string | null = null;
+
 function requireDb() {
   if (!db) {
     throw new Error('Firebase Firestore is not configured. Check your .env settings.');
@@ -63,6 +68,84 @@ function nowIso(): string {
 export interface ActorInfo {
   uid: string;
   email: string;
+}
+
+async function callWorkerApi<T>(
+  path: string,
+  body: Record<string, unknown>,
+  options: { requireCsrf?: boolean } = { requireCsrf: true }
+): Promise<T> {
+  if (!ADMIN_API_BASE) {
+    throw new Error('Worker API URL is not configured.');
+  }
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+  };
+  if (options.requireCsrf !== false && activeCsrfToken) {
+    headers['X-CSRF-Token'] = activeCsrfToken;
+  }
+
+  const res = await fetch(`${ADMIN_API_BASE}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify(body),
+  });
+
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (!res.ok) {
+    throw new Error(data.error || `Server error (${res.status})`);
+  }
+  return data;
+}
+
+export async function workerVerifyPin(buildingId: string, pin: string): Promise<void> {
+  const res = await callWorkerApi<{ csrfToken: string }>(
+    '/verifyAdminPin',
+    { buildingId, pin },
+    { requireCsrf: false }
+  );
+  activeCsrfToken = res.csrfToken;
+}
+
+export async function workerLogout(): Promise<void> {
+  if (ADMIN_API_BASE) {
+    await callWorkerApi('/logoutAdmin', {}, { requireCsrf: true }).catch(() => undefined);
+  }
+  activeCsrfToken = null;
+}
+
+export async function workerChangePin(
+  buildingId: string,
+  currentPin: string,
+  newPin: string
+): Promise<void> {
+  await callWorkerApi('/changePin', { buildingId, currentPin, newPin });
+  activeCsrfToken = null;
+}
+
+export async function workerRequestPinRecovery(
+  buildingId: string,
+  email: string
+): Promise<void> {
+  await callWorkerApi(
+    '/requestPinRecovery',
+    { buildingId, email },
+    { requireCsrf: false }
+  );
+}
+
+export async function workerConfirmPinRecovery(
+  buildingId: string,
+  token: string,
+  newPin: string
+): Promise<void> {
+  await callWorkerApi(
+    '/confirmPinRecovery',
+    { buildingId, token, newPin },
+    { requireCsrf: false }
+  );
+  activeCsrfToken = null;
 }
 
 function addAuditToBatch(
@@ -199,7 +282,7 @@ export function subscribeToBuildingData(
     );
   }
 
-  if (options.includeAuditLogs && callbacks.onAuditLogs) {
+  if (options.includeAuditLogs && callbacks.onAuditLogs && !isWorkerPinMode) {
     const logsQ = query(
       collection(firestore, 'buildings', buildingId, 'auditLogs'),
       orderBy('createdAt', 'desc')
@@ -230,7 +313,6 @@ export async function saveSettings(
   actor: ActorInfo,
   previous?: BuildingSettings
 ): Promise<void> {
-  const firestore = requireDb();
   const checkOpening = validatePaiseAmount(settings.openingBalancePaise, { allowZero: true });
   if (!checkOpening.valid) throw new Error(checkOpening.error);
   const checkDefaultDue = validatePaiseAmount(settings.defaultMonthlyDuePaise, {
@@ -241,6 +323,16 @@ export async function saveSettings(
     throw new Error(`Starting year must be ${MIN_SUPPORTED_YEAR} or later.`);
   }
 
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'SAVE_SETTINGS',
+      buildingId,
+      payload: settings,
+    });
+    return;
+  }
+
+  const firestore = requireDb();
   const batch = writeBatch(firestore);
   const settingsRef = doc(firestore, 'buildings', buildingId, 'settings', 'general');
   const payload: BuildingSettings = {
@@ -265,13 +357,22 @@ export async function addFlat(
   input: { flatNumber: string; flatName: string },
   actor: ActorInfo
 ): Promise<string> {
-  const firestore = requireDb();
   const flatNumber = input.flatNumber.trim();
   const flatName = input.flatName.trim();
   if (!flatNumber) {
     throw new Error('Flat number or identifier is required.');
   }
 
+  if (isWorkerPinMode) {
+    const res = await callWorkerApi<{ id: string }>('/adminMutate', {
+      action: 'ADD_FLAT',
+      buildingId,
+      payload: { flatNumber, flatName },
+    });
+    return res.id;
+  }
+
+  const firestore = requireDb();
   const flatRef = doc(collection(firestore, 'buildings', buildingId, 'flats'));
   const timestamp = nowIso();
   const flatDoc: Flat = {
@@ -305,11 +406,20 @@ export async function updateFlat(
   actor: ActorInfo,
   previous: Flat
 ): Promise<void> {
-  const firestore = requireDb();
   if (updates.flatNumber !== undefined && !updates.flatNumber.trim()) {
     throw new Error('Flat number cannot be empty.');
   }
 
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'UPDATE_FLAT',
+      buildingId,
+      payload: { flatId, updates },
+    });
+    return;
+  }
+
+  const firestore = requireDb();
   const flatRef = doc(firestore, 'buildings', buildingId, 'flats', flatId);
   const nextDoc: Flat = {
     ...previous,
@@ -338,6 +448,15 @@ export async function deleteFlat(
   actor: ActorInfo,
   previous: Flat
 ): Promise<void> {
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'DELETE_FLAT',
+      buildingId,
+      payload: { flatId },
+    });
+    return;
+  }
+
   const firestore = requireDb();
   const flatRef = doc(firestore, 'buildings', buildingId, 'flats', flatId);
   const batch = writeBatch(firestore);
@@ -361,6 +480,16 @@ export async function ensureMonthlyDuesForPeriod(
   defaultDueAmountPaise: number
 ): Promise<number> {
   if (activeFlats.length === 0) return 0;
+
+  if (isWorkerPinMode) {
+    const res = await callWorkerApi<{ createdCount: number }>('/adminMutate', {
+      action: 'ENSURE_MONTHLY_DUES',
+      buildingId,
+      payload: { year, month, defaultDueAmountPaise },
+    });
+    return res.createdCount;
+  }
+
   const firestore = requireDb();
   let createdCount = 0;
 
@@ -411,10 +540,19 @@ export async function updateMonthlyDueAmount(
   },
   actor: ActorInfo
 ): Promise<void> {
-  const firestore = requireDb();
   const check = validatePaiseAmount(params.dueAmountPaise, { allowZero: true });
   if (!check.valid) throw new Error(check.error);
 
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'UPDATE_MONTHLY_DUE',
+      buildingId,
+      payload: params,
+    });
+    return;
+  }
+
+  const firestore = requireDb();
   const dueId = buildMonthlyDueId(params.year, params.month, params.flatId);
   const dueRef = doc(firestore, 'buildings', buildingId, 'monthlyDues', dueId);
 
@@ -456,6 +594,15 @@ export async function deleteMonthlyDue(
   dueId: string,
   actor: ActorInfo
 ): Promise<void> {
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'DELETE_MONTHLY_DUE',
+      buildingId,
+      payload: { dueId },
+    });
+    return;
+  }
+
   const firestore = requireDb();
   const dueRef = doc(firestore, 'buildings', buildingId, 'monthlyDues', dueId);
   const snap = await getDoc(dueRef);
@@ -488,11 +635,20 @@ export async function recordMaintenancePayment(
   },
   actor: ActorInfo
 ): Promise<string> {
-  const firestore = requireDb();
   const check = validatePaiseAmount(input.amountPaise, { allowZero: false });
   if (!check.valid) throw new Error(check.error);
   if (!input.paymentDate) throw new Error('Payment date is required.');
 
+  if (isWorkerPinMode) {
+    const res = await callWorkerApi<{ id: string }>('/adminMutate', {
+      action: 'RECORD_PAYMENT',
+      buildingId,
+      payload: input,
+    });
+    return res.id;
+  }
+
+  const firestore = requireDb();
   const dupQ = query(
     collection(firestore, 'buildings', buildingId, 'payments'),
     where('idempotencyKey', '==', input.idempotencyKey)
@@ -570,12 +726,21 @@ export async function reverseOrCorrectPayment(
   },
   actor: ActorInfo
 ): Promise<void> {
-  const firestore = requireDb();
   if (options.correctedAmountPaise !== undefined) {
     const check = validatePaiseAmount(options.correctedAmountPaise, { allowZero: false });
     if (!check.valid) throw new Error(check.error);
   }
 
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'REVERSE_OR_CORRECT_PAYMENT',
+      buildingId,
+      payload: { paymentId, ...options },
+    });
+    return;
+  }
+
+  const firestore = requireDb();
   const paymentRef = doc(firestore, 'buildings', buildingId, 'payments', paymentId);
 
   await runTransaction(firestore, async (tx) => {
@@ -658,7 +823,6 @@ export async function addExpense(
   },
   actor: ActorInfo
 ): Promise<string> {
-  const firestore = requireDb();
   const check = validatePaiseAmount(input.amountPaise, { allowZero: false });
   if (!check.valid) throw new Error(check.error);
   if (!input.paymentDate) throw new Error('Payment date is required.');
@@ -666,6 +830,22 @@ export async function addExpense(
     throw new Error(`Billing year must be ${MIN_SUPPORTED_YEAR} or later.`);
   }
 
+  if (isWorkerPinMode) {
+    const res = await callWorkerApi<{ id: string }>('/adminMutate', {
+      action: 'ADD_EXPENSE',
+      buildingId,
+      payload: {
+        amountPaise: input.amountPaise,
+        billingYear: input.billingYear,
+        billingMonth: input.billingMonth,
+        paymentDate: input.paymentDate,
+        remarks: input.remarks,
+      },
+    });
+    return res.id;
+  }
+
+  const firestore = requireDb();
   const expRef = doc(collection(firestore, 'buildings', buildingId, 'expenses'));
   const timestamp = nowIso();
   const expenseDoc: ExpenseRecord = {
@@ -709,10 +889,19 @@ export async function correctExpense(
   },
   actor: ActorInfo
 ): Promise<void> {
-  const firestore = requireDb();
   const check = validatePaiseAmount(updates.amountPaise, { allowZero: false });
   if (!check.valid) throw new Error(check.error);
 
+  if (isWorkerPinMode) {
+    await callWorkerApi('/adminMutate', {
+      action: 'CORRECT_EXPENSE',
+      buildingId,
+      payload: { expenseId: previous.id, updates },
+    });
+    return;
+  }
+
+  const firestore = requireDb();
   const expRef = doc(firestore, 'buildings', buildingId, 'expenses', previous.id);
   const nextDoc: ExpenseRecord = {
     ...previous,
