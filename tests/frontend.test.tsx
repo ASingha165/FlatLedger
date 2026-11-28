@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AdminSecurityPage } from '../src/pages/AdminSecurityPage';
 import { DashboardPage } from '../src/pages/DashboardPage';
 import { ExpensesPage } from '../src/pages/ExpensesPage';
 import { MonthlyRecordsPage } from '../src/pages/MonthlyRecordsPage';
@@ -10,7 +11,7 @@ import { DEFAULT_SETTINGS } from '../src/services/ledgerService';
 const mockLedgerValue = {
   buildingId: 'default-building',
   firebaseReady: true,
-  user: null,
+  user: null as { uid: string; email: string } | null,
   member: null,
   role: 'resident' as const,
   isAdmin: false,
@@ -31,13 +32,22 @@ const mockLedgerValue = {
   auditLogs: [],
   unlockAdmin: vi.fn(),
   lockAdmin: vi.fn(),
+  changeAdminPassword: vi.fn(),
+  sendAdminRecoveryEmail: vi.fn(),
 };
 
 vi.mock('../src/hooks/useLedger', () => ({
   useLedger: () => mockLedgerValue,
 }));
 
-describe('Frontend Pages (Public Read-Only & No Sign-In)', () => {
+describe('Frontend Pages (Public Read-Only & Admin Security)', () => {
+  beforeEach(() => {
+    mockLedgerValue.isAdmin = false;
+    mockLedgerValue.adminUnlocked = false;
+    mockLedgerValue.user = null;
+    vi.clearAllMocks();
+  });
+
   it('renders Dashboard immediately without login and with zero fictional data', () => {
     render(
       <MemoryRouter>
@@ -85,5 +95,65 @@ describe('Frontend Pages (Public Read-Only & No Sign-In)', () => {
     expect(
       screen.getByText(/Settings can only be changed by an Administrator/i)
     ).toBeInTheDocument();
+  });
+
+  it('renders /admin/security with three options and handles recovery email without exposing admin details', async () => {
+    mockLedgerValue.sendAdminRecoveryEmail.mockResolvedValueOnce(undefined);
+    render(
+      <MemoryRouter>
+        <AdminSecurityPage />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Admin Security')).toBeInTheDocument();
+    expect(screen.getByText('1. Change Admin Passkey')).toBeInTheDocument();
+    expect(screen.getByText('2. Forgot Passkey / Recover Access')).toBeInTheDocument();
+    expect(screen.getByText('3. Lock Admin Mode')).toBeInTheDocument();
+
+    const emailInput = screen.getByLabelText('Registered recovery email');
+    fireEvent.change(emailInput, { target: { value: 'owner@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send Recovery Email' }));
+
+    await waitFor(() => {
+      expect(mockLedgerValue.sendAdminRecoveryEmail).toHaveBeenCalledWith(
+        'owner@example.com'
+      );
+    });
+  });
+
+  it('validates confirmation mismatch and calls changeAdminPassword when authenticated as admin', async () => {
+    mockLedgerValue.isAdmin = true;
+    mockLedgerValue.adminUnlocked = true;
+    mockLedgerValue.user = { uid: 'admin1', email: 'owner@example.com' };
+    mockLedgerValue.changeAdminPassword.mockResolvedValueOnce(undefined);
+
+    render(
+      <MemoryRouter>
+        <AdminSecurityPage />
+      </MemoryRouter>
+    );
+
+    const currentInput = screen.getByPlaceholderText('Enter current passkey');
+    const newInput = screen.getByPlaceholderText('Enter new passkey');
+    const confirmInput = screen.getByPlaceholderText('Re-enter new passkey');
+
+    fireEvent.change(currentInput, { target: { value: 'oldpass123' } });
+    fireEvent.change(newInput, { target: { value: 'newpass123' } });
+    fireEvent.change(confirmInput, { target: { value: 'mismatch123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Passkey' }));
+
+    expect(
+      await screen.findByText('New passkey and confirmation do not match.')
+    ).toBeInTheDocument();
+    expect(mockLedgerValue.changeAdminPassword).not.toHaveBeenCalled();
+
+    fireEvent.change(confirmInput, { target: { value: 'newpass123' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Update Passkey' }));
+
+    await waitFor(() => {
+      expect(mockLedgerValue.changeAdminPassword).toHaveBeenCalledWith(
+        'oldpass123',
+        'newpass123'
+      );
+    });
   });
 });

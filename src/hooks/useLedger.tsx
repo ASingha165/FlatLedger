@@ -1,8 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   type User,
 } from 'firebase/auth';
 import { auth, DEFAULT_BUILDING_ID, isFirebaseConfigured } from '../firebase/config';
@@ -48,6 +52,8 @@ interface LedgerContextValue {
   auditLogs: AuditLog[];
   unlockAdmin: (email: string, password: string) => Promise<void>;
   lockAdmin: () => Promise<void>;
+  changeAdminPassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  sendAdminRecoveryEmail: (email: string) => Promise<void>;
 }
 
 const LedgerContext = createContext<LedgerContextValue | null>(null);
@@ -181,6 +187,28 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, []);
 
+  const changeAdminPassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      if (!auth || !auth.currentUser || !auth.currentUser.email) {
+        throw new Error('Administrator must be signed in to change passkey.');
+      }
+      if (!isAdmin) {
+        throw new Error('Only an authorized building administrator can change this passkey.');
+      }
+      const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPassword);
+      await reauthenticateWithCredential(auth.currentUser, cred);
+      await updatePassword(auth.currentUser, newPassword);
+    },
+    [isAdmin]
+  );
+
+  const sendAdminRecoveryEmail = useCallback(async (email: string) => {
+    if (!auth) throw new Error('Firebase Authentication is not configured.');
+    const trimmed = email.trim();
+    if (!trimmed) throw new Error('Please enter your registered administrator email.');
+    await sendPasswordResetEmail(auth, trimmed);
+  }, []);
+
   const lang = langOverride ?? settings.language;
 
   const value = useMemo<LedgerContextValue>(
@@ -208,6 +236,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       auditLogs,
       unlockAdmin,
       lockAdmin,
+      changeAdminPassword,
+      sendAdminRecoveryEmail,
     }),
     [
       buildingId,
@@ -231,6 +261,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       auditLogs,
       unlockAdmin,
       lockAdmin,
+      changeAdminPassword,
+      sendAdminRecoveryEmail,
     ]
   );
 

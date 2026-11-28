@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLedger } from '../hooks/useLedger';
 
 interface AdminPinModalProps {
@@ -104,21 +105,30 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({ open, onClose }) =
               />
             </label>
 
-            <div className="flex justify-end gap-gutter-sm pt-gutter-xs">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-xs">
+              <Link
+                to="/admin/security"
                 onClick={onClose}
-                className="min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-light-surface-container-low"
+                className="font-body text-label-lg text-light-primary hover:underline"
               >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
-              >
-                {submitting ? 'Verifying…' : 'Unlock Admin Mode'}
-              </button>
+                Forgot Passkey?
+              </Link>
+              <div className="flex gap-gutter-sm">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-light-surface-container-low"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                >
+                  {submitting ? 'Verifying…' : 'Unlock Admin Mode'}
+                </button>
+              </div>
             </div>
           </form>
         )}

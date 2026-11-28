@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   getAvailableYears,
   MIN_SUPPORTED_YEAR,
@@ -195,13 +196,24 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-gutter-xl">
-      <div>
-        <h1 className="font-headline text-headline-lg text-light-on-surface">
-          {dict.settingsTitle}
-        </h1>
-        <p className="font-body text-body-lg text-light-on-surface-variant mt-gutter-xs">
-          {dict.settingsSubtitle}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div>
+          <h1 className="font-headline text-headline-lg text-light-on-surface">
+            {dict.settingsTitle}
+          </h1>
+          <p className="font-body text-body-lg text-light-on-surface-variant mt-gutter-xs">
+            {dict.settingsSubtitle}
+          </p>
+        </div>
+        <Link
+          to="/admin/security"
+          className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 shrink-0"
+        >
+          <span className="material-symbols-outlined text-title-md" aria-hidden="true">
+            security
+          </span>
+          <span>Admin Security</span>
+        </Link>
       </div>
 
       {errorMsg && (
