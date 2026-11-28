@@ -1,0 +1,552 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monthly Records — FlatLedger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'primary-95': '#EFEFFF',
+        'primary-90': '#DDE1FF',
+        'light-primary': '#00288E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E40AF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#525C87',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DDE1FF',
+        'light-on-secondary-container': '#0E1840',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#1A1B22',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DAD9E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F2FC',
+        'light-surface-container': '#EEEDF7',
+        'light-surface-container-high': '#E8E7F1',
+        'light-surface-container-highest': '#E3E1EB',
+        'light-on-surface': '#1A1B22',
+        'light-surface-variant': '#E1E1F2',
+        'light-on-surface-variant': '#444653',
+        'light-outline': '#5C5E6B',
+        'light-outline-variant': '#C4C5D5',
+        'light-inverse-surface': '#2F3037',
+        'light-inverse-on-surface': '#F1F0FA',
+        'light-inverse-primary': '#B8C4FF',
+        'dark-primary': '#B8C4FF',
+        'dark-on-primary': '#002584',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#BBC4F6',
+        'dark-on-secondary': '#242E56',
+        'dark-secondary-container': '#3B446E',
+        'dark-on-secondary-container': '#DDE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#12131A',
+        'dark-on-background': '#E3E1EB',
+        'dark-surface': '#12131A',
+        'dark-surface-dim': '#12131A',
+        'dark-surface-bright': '#383940',
+        'dark-surface-container-lowest': '#0D0E14',
+        'dark-surface-container-low': '#1A1B22',
+        'dark-surface-container': '#1E1F26',
+        'dark-surface-container-high': '#282A31',
+        'dark-surface-container-highest': '#33343C',
+        'dark-on-surface': '#E3E1EB',
+        'dark-surface-variant': '#444653',
+        'dark-on-surface-variant': '#C4C5D5',
+        'dark-outline': '#8E909F',
+        'dark-outline-variant': '#444653',
+        'dark-inverse-surface': '#E3E1EB',
+        'dark-inverse-on-surface': '#2F3037',
+        'dark-inverse-primary': '#3755C3',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Top Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface">
+      <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-md flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-12 h-12 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">account_balance</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <span class="font-headline text-headline-md text-light-on-surface">FlatLedger</span>
+              <span id="role-badge" data-component-id="badge-role" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span>
+                <span id="role-badge-text" data-design-text-token="label-md" class="font-body text-label-md">Resident (View Only)</span>
+              </span>
+            </div>
+            <p id="header-building-title" class="font-body text-body-md text-light-on-surface-variant">Building Title: Not configured yet</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="toggle-role-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+            <span id="toggle-role-label" data-design-text-token="label-lg">Switch to Admin</span>
+          </button>
+
+          <button id="toggle-lang-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">language</span>
+            <span data-design-text-token="label-lg">English / বাংলা</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Consistent Primary Navigation -->
+      <nav aria-label="Main navigation" class="border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-sm grid grid-cols-2 md:flex md:flex-wrap gap-gutter-sm">
+          <a href="../dashboard/Dashboard.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span data-i18n="nav_dashboard">Dashboard</span>
+          </a>
+          <a href="../monthly-records/MonthlyRecords.html" aria-current="page" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">table_chart</span>
+            <span data-i18n="nav_records">Monthly Records</span>
+          </a>
+          <a href="../expenses/Expenses.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            <span data-i18n="nav_expenses">Expenses</span>
+          </a>
+          <a href="../settings/Settings.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-i18n="nav_settings">Settings</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Feedback Banner -->
+      <div id="feedback-banner" role="status" class="hidden rounded-md border border-success bg-success-container text-on-success-container px-gutter-lg py-gutter-md font-body text-body-lg"></div>
+
+      <!-- Page Header & Year Selector -->
+      <section class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+          <h1 data-i18n="records_title" class="font-headline text-headline-lg text-light-on-surface">Monthly Records</h1>
+          <p data-i18n="records_subtitle" class="font-body text-body-lg text-light-on-surface-variant mt-gutter-xs">
+            Select a year and month to view or update flat maintenance records.
+          </p>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs w-full md:w-48">
+          <span data-i18n="label_year" class="font-body text-label-lg text-light-on-surface">Year (From 2023)</span>
+          <select id="records-year" class="min-h-12 rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+            <option value="2023">2023</option>
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026" selected>2026</option>
+          </select>
+        </label>
+      </section>
+
+      <!-- Month-based Selector: January through December -->
+      <section aria-label="Select month" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+        <div id="month-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-gutter-sm"></div>
+      </section>
+
+      <!-- Table Toolbar: Search, Admin Actions, Exports -->
+      <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-gutter-md">
+        <!-- Search Field -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="flex flex-col gap-gutter-xs w-full lg:max-w-sm">
+          <span data-design-text-token="label-lg" class="font-body text-label-lg text-light-on-surface">Search Flats</span>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-gutter-md text-title-md text-light-outline pointer-events-none" aria-hidden="true">search</span>
+            <input id="records-search" type="search" placeholder="Search by flat or name" class="min-h-12 w-full rounded border border-light-outline bg-light-surface pl-12 pr-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary focus:outline-none">
+          </div>
+        </label>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="btn-add-flat" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="hidden inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_home</span>
+            <span data-design-text-token="label-lg">Add Flat</span>
+          </button>
+
+          <button id="btn-record-payment" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="hidden inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">payments</span>
+            <span data-design-text-token="label-lg">Record Payment</span>
+          </button>
+
+          <button id="btn-download-pdf" data-component-id="button-with-icon-outline" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">picture_as_pdf</span>
+            <span data-design-text-token="label-lg">Download PDF</span>
+          </button>
+
+          <button id="btn-download-excel" data-component-id="button-with-icon-outline" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Download Excel</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Status Indicator Legend -->
+      <section aria-label="Payment status key" class="flex flex-wrap items-center gap-gutter-md">
+        <span class="font-body text-label-lg text-light-on-surface-variant">Status Indicators:</span>
+        <span data-component-id="badge-paid" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>
+          <span data-design-text-token="label-md" class="font-body text-label-md">Paid</span>
+        </span>
+        <span data-component-id="badge-partial" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">pending</span>
+          <span data-design-text-token="label-md" class="font-body text-label-md">Partial</span>
+        </span>
+        <span data-component-id="badge-unpaid" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container">
+          <span class="material-symbols-outlined text-body-md" aria-hidden="true">cancel</span>
+          <span data-design-text-token="label-md" class="font-body text-label-md">Unpaid</span>
+        </span>
+      </section>
+
+      <!-- Excel-Style Maintenance Table -->
+      <section class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="selected-period-heading" class="font-headline text-headline-md text-light-on-surface">November 2026</h2>
+          <a href="../settings/Settings.html" class="font-body text-label-lg text-light-primary hover:underline">Configure Table Columns</a>
+        </div>
+
+        <div data-component-id="table-standard" data-component-type="table" data-component-variant="standard" class="w-full overflow-x-auto rounded-md border border-light-outline-variant bg-light-surface">
+          <table class="w-full border-collapse text-left">
+            <thead id="records-thead" class="bg-light-surface-container-low border-b border-light-outline-variant"></thead>
+            <tbody id="records-tbody" class="divide-y divide-light-outline-variant"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- Simple Modal for Add Flat / Record Payment -->
+    <div id="action-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-gutter-md">
+      <div class="w-full max-w-lg rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center justify-between gap-gutter-md">
+          <h2 id="modal-title" class="font-headline text-headline-md text-light-on-surface">Add Flat</h2>
+          <button id="modal-close" type="button" aria-label="Close dialog" class="inline-flex items-center justify-center min-h-12 min-w-12 rounded border border-light-outline-variant text-light-on-surface hover:bg-light-surface-container-low">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <form id="modal-form" class="flex flex-col gap-gutter-md">
+          <div id="modal-fields" class="flex flex-col gap-gutter-md"></div>
+          <div class="flex flex-wrap justify-end gap-gutter-sm mt-gutter-sm">
+            <button id="modal-cancel" type="button" class="inline-flex items-center justify-center min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg">Cancel</button>
+            <button type="submit" class="inline-flex items-center justify-center min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg">Save Record</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low">
+      <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-md flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-light-on-surface-variant">
+        <p class="font-body text-body-md">FlatLedger — Simple Residential Maintenance &amp; Expense Ledger</p>
+        <p class="font-body text-label-md">Read-only for Residents • Editable by Administrators</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'flatledger_state_v1';
+      const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { role: 'resident', lang: 'en', buildingTitle: '', startingYear: 2023, openingBalance: 0, flats: [], columns: [], payments: [], expenses: [] };
+      }
+      function saveState(st) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+      }
+
+      const state = loadState();
+      let selectedMonth = 10; // November
+
+      function showBanner(msg) {
+        const b = document.getElementById('feedback-banner');
+        b.textContent = msg;
+        b.classList.remove('hidden');
+      }
+
+      function renderMonths() {
+        const grid = document.getElementById('month-grid');
+        grid.innerHTML = MONTHS.map((m, idx) => {
+          const active = idx === selectedMonth;
+          const cls = active
+            ? 'min-h-12 px-gutter-sm py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg text-center'
+            : 'min-h-12 px-gutter-sm py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 text-center';
+          return `<button type="button" data-month="${idx}" class="${cls}">${m}</button>`;
+        }).join('');
+        grid.querySelectorAll('button[data-month]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            selectedMonth = Number(btn.getAttribute('data-month'));
+            render();
+          });
+        });
+      }
+
+      function renderTable() {
+        const year = document.getElementById('records-year').value;
+        document.getElementById('selected-period-heading').textContent = `${MONTHS[selectedMonth]} ${year}`;
+        const cols = state.columns || [];
+        const flats = state.flats || [];
+        const query = (document.getElementById('records-search').value || '').trim().toLowerCase();
+
+        const thead = document.getElementById('records-thead');
+        const tbody = document.getElementById('records-tbody');
+
+        if (cols.length === 0) {
+          thead.innerHTML = `
+            <tr>
+              <th scope="col" class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-label-lg text-light-on-surface">Configurable Column 1</th>
+              <th scope="col" class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-label-lg text-light-on-surface">Configurable Column 2</th>
+              <th scope="col" class="px-gutter-md py-gutter-md font-body text-label-lg text-light-on-surface">Payment Status</th>
+            </tr>`;
+        } else {
+          thead.innerHTML = `<tr>${cols.map(c => `<th scope="col" class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-label-lg text-light-on-surface whitespace-nowrap">${c}</th>`).join('')}<th scope="col" class="px-gutter-md py-gutter-md font-body text-label-lg text-light-on-surface whitespace-nowrap">Payment Status</th></tr>`;
+        }
+
+        const filteredFlats = flats.filter(f =>
+          JSON.stringify(f).toLowerCase().includes(query)
+        );
+
+        if (filteredFlats.length === 0) {
+          const spanCount = Math.max(cols.length + 1, 3);
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="${spanCount}" class="px-gutter-lg py-gutter-xl text-center bg-light-surface">
+                <p class="font-title text-title-lg text-light-on-surface">No maintenance records for ${MONTHS[selectedMonth]} ${year}</p>
+                <p class="font-body text-body-lg text-light-on-surface-variant mt-gutter-xs">
+                  ${state.role === 'admin'
+                    ? 'Configure your table columns in Settings and click "Add Flat" to start entering records.'
+                    : 'The building administrator has not entered flats or payments for this month yet.'}
+                </p>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = filteredFlats.map(f => {
+          const pay = (state.payments || []).find(p => p.flatId === f.id && Number(p.year) === Number(year) && Number(p.month) === selectedMonth);
+          const status = pay ? pay.status : 'Unpaid';
+          const badgeHtml = status === 'Paid'
+            ? `<span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-body text-label-md"><span class="material-symbols-outlined text-body-md" aria-hidden="true">check_circle</span>Paid</span>`
+            : status === 'Partial'
+              ? `<span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-body text-label-md"><span class="material-symbols-outlined text-body-md" aria-hidden="true">pending</span>Partial</span>`
+              : `<span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container font-body text-label-md"><span class="material-symbols-outlined text-body-md" aria-hidden="true">cancel</span>Unpaid</span>`;
+
+          const cells = cols.length > 0
+            ? cols.map(c => `<td class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-body-md">${(f.values && f.values[c]) || '-'}</td>`).join('')
+            : `<td class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-body-md">${f.label || '-'}</td><td class="px-gutter-md py-gutter-md border-r border-light-outline-variant font-mono text-mono-md">${pay ? pay.amount : '0'}</td>`;
+          return `<tr>${cells}<td class="px-gutter-md py-gutter-md">${badgeHtml}</td></tr>`;
+        }).join('');
+      }
+
+      function render() {
+        const titleEl = document.getElementById('header-building-title');
+        titleEl.textContent = state.buildingTitle ? state.buildingTitle : 'Building Title: Not configured yet';
+
+        const isAdmin = state.role === 'admin';
+        const badge = document.getElementById('role-badge');
+        const badgeText = document.getElementById('role-badge-text');
+        const toggleBtnLabel = document.getElementById('toggle-role-label');
+        const btnAddFlat = document.getElementById('btn-add-flat');
+        const btnRecordPayment = document.getElementById('btn-record-payment');
+
+        if (isAdmin) {
+          badge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-90 text-light-primary';
+          badgeText.textContent = 'Administrator (Edit Mode)';
+          toggleBtnLabel.textContent = 'Switch to Resident';
+          btnAddFlat.classList.remove('hidden');
+          btnRecordPayment.classList.remove('hidden');
+        } else {
+          badge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container';
+          badgeText.textContent = 'Resident (View Only)';
+          toggleBtnLabel.textContent = 'Switch to Admin';
+          btnAddFlat.classList.add('hidden');
+          btnRecordPayment.classList.add('hidden');
+        }
+
+        renderMonths();
+        renderTable();
+      }
+
+      document.getElementById('toggle-role-btn').addEventListener('click', () => {
+        state.role = state.role === 'admin' ? 'resident' : 'admin';
+        saveState(state);
+        render();
+      });
+
+      document.getElementById('records-year').addEventListener('change', render);
+      document.getElementById('records-search').addEventListener('input', renderTable);
+
+      document.getElementById('btn-download-pdf').addEventListener('click', () => {
+        showBanner('PDF export prepared for ' + MONTHS[selectedMonth] + ' ' + document.getElementById('records-year').value + '.');
+      });
+      document.getElementById('btn-download-excel').addEventListener('click', () => {
+        showBanner('Excel (.xlsx) export prepared for ' + MONTHS[selectedMonth] + ' ' + document.getElementById('records-year').value + '.');
+      });
+
+      const modal = document.getElementById('action-modal');
+      const modalTitle = document.getElementById('modal-title');
+      const modalFields = document.getElementById('modal-fields');
+      let modalMode = 'flat';
+
+      document.getElementById('btn-add-flat').addEventListener('click', () => {
+        modalMode = 'flat';
+        modalTitle.textContent = 'Add Flat';
+        const cols = state.columns && state.columns.length > 0 ? state.columns : ['Flat Identifier', 'Resident Name'];
+        modalFields.innerHTML = cols.map((c, i) => `
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">${c}</span>
+            <input type="text" name="col_${i}" required class="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg">
+          </label>
+        `).join('');
+        modal.classList.remove('hidden');
+      });
+
+      document.getElementById('btn-record-payment').addEventListener('click', () => {
+        if (!state.flats || state.flats.length === 0) {
+          showBanner('Please add at least one flat before recording a payment.');
+          return;
+        }
+        modalMode = 'payment';
+        modalTitle.textContent = 'Record Payment';
+        modalFields.innerHTML = `
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">Select Flat</span>
+            <select name="flatId" class="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg">
+              ${state.flats.map(f => `<option value="${f.id}">${f.label}</option>`).join('')}
+            </select>
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">Amount</span>
+            <input type="number" name="amount" min="0" required class="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">Status</span>
+            <select name="status" class="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg">
+              <option value="Paid">Paid</option>
+              <option value="Partial">Partial</option>
+              <option value="Unpaid">Unpaid</option>
+            </select>
+          </label>
+        `;
+        modal.classList.remove('hidden');
+      });
+
+      document.getElementById('modal-close').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('modal-cancel').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('modal-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        if (modalMode === 'flat') {
+          const cols = state.columns && state.columns.length > 0 ? state.columns : ['Flat Identifier', 'Resident Name'];
+          const values = {};
+          cols.forEach((c, i) => { values[c] = fd.get(`col_${i}`); });
+          state.flats.push({ id: 'flat_' + Date.now(), label: fd.get('col_0'), values });
+          saveState(state);
+          showBanner('Flat added successfully.');
+        } else {
+          const year = Number(document.getElementById('records-year').value);
+          const flatId = fd.get('flatId');
+          const flat = state.flats.find(f => f.id === flatId);
+          state.payments.push({
+            id: 'pay_' + Date.now(),
+            flatId,
+            flatLabel: flat ? flat.label : 'Flat',
+            year,
+            month: selectedMonth,
+            amount: Number(fd.get('amount')),
+            status: fd.get('status'),
+            date: new Date().toISOString().slice(0, 10)
+          });
+          saveState(state);
+          showBanner('Payment recorded successfully.');
+        }
+        modal.classList.add('hidden');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

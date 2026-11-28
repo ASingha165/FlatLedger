@@ -1,0 +1,564 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Settings — FlatLedger</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'primary-95': '#EFEFFF',
+        'primary-90': '#DDE1FF',
+        'light-primary': '#00288E',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1E40AF',
+        'light-on-primary-container': '#FFFFFF',
+        'light-secondary': '#525C87',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#DDE1FF',
+        'light-on-secondary-container': '#0E1840',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#1A1B22',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#DAD9E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F2FC',
+        'light-surface-container': '#EEEDF7',
+        'light-surface-container-high': '#E8E7F1',
+        'light-surface-container-highest': '#E3E1EB',
+        'light-on-surface': '#1A1B22',
+        'light-surface-variant': '#E1E1F2',
+        'light-on-surface-variant': '#444653',
+        'light-outline': '#5C5E6B',
+        'light-outline-variant': '#C4C5D5',
+        'light-inverse-surface': '#2F3037',
+        'light-inverse-on-surface': '#F1F0FA',
+        'light-inverse-primary': '#B8C4FF',
+        'dark-primary': '#B8C4FF',
+        'dark-on-primary': '#002584',
+        'dark-primary-container': '#1E40AF',
+        'dark-on-primary-container': '#FFFFFF',
+        'dark-secondary': '#BBC4F6',
+        'dark-on-secondary': '#242E56',
+        'dark-secondary-container': '#3B446E',
+        'dark-on-secondary-container': '#DDE1FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#12131A',
+        'dark-on-background': '#E3E1EB',
+        'dark-surface': '#12131A',
+        'dark-surface-dim': '#12131A',
+        'dark-surface-bright': '#383940',
+        'dark-surface-container-lowest': '#0D0E14',
+        'dark-surface-container-low': '#1A1B22',
+        'dark-surface-container': '#1E1F26',
+        'dark-surface-container-high': '#282A31',
+        'dark-surface-container-highest': '#33343C',
+        'dark-on-surface': '#E3E1EB',
+        'dark-surface-variant': '#444653',
+        'dark-on-surface-variant': '#C4C5D5',
+        'dark-outline': '#8E909F',
+        'dark-outline-variant': '#444653',
+        'dark-inverse-surface': '#E3E1EB',
+        'dark-inverse-on-surface': '#2F3037',
+        'dark-inverse-primary': '#3755C3',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Lato"', 'sans-serif'],
+        'body': ['"Lato"', 'sans-serif'],
+        'label': ['"Lato"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-md': ['26px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-lg': ['22px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '700' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '700' }],
+        'body-lg': ['18px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['16px', { lineHeight: '22px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-md': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '700' }],
+        'label-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '700' }],
+        'mono-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Lato:wght@400;700&amp;family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Persistent Top Header -->
+    <header class="border-b border-light-outline-variant bg-light-surface">
+      <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-md flex flex-col md:flex-row md:items-center md:justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="w-12 h-12 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">account_balance</span>
+          </div>
+          <div>
+            <div class="flex items-center gap-gutter-sm flex-wrap">
+              <span class="font-headline text-headline-md text-light-on-surface">FlatLedger</span>
+              <span id="role-badge" data-component-id="badge-role" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">visibility</span>
+                <span id="role-badge-text" data-design-text-token="label-md" class="font-body text-label-md">Resident (View Only)</span>
+              </span>
+            </div>
+            <p id="header-building-title" class="font-body text-body-md text-light-on-surface-variant">Building Title: Not configured yet</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="toggle-role-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">admin_panel_settings</span>
+            <span id="toggle-role-label" data-design-text-token="label-lg">Switch to Admin</span>
+          </button>
+
+          <button id="toggle-lang-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">language</span>
+            <span data-design-text-token="label-lg">English / বাংলা</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Consistent Primary Navigation -->
+      <nav aria-label="Main navigation" class="border-t border-light-outline-variant bg-light-surface-container-low">
+        <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-sm grid grid-cols-2 md:flex md:flex-wrap gap-gutter-sm">
+          <a href="../dashboard/Dashboard.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a href="../monthly-records/MonthlyRecords.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">table_chart</span>
+            <span>Monthly Records</span>
+          </a>
+          <a href="../expenses/Expenses.html" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg hover:bg-primary-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            <span>Expenses</span>
+          </a>
+          <a href="../settings/Settings.html" aria-current="page" class="inline-flex items-center justify-center md:justify-start gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span>Settings</span>
+          </a>
+        </div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-gutter-md md:px-gutter-lg py-gutter-xl flex flex-col gap-gutter-xl">
+      <div id="settings-feedback" role="status" class="hidden rounded-md border border-success bg-success-container text-on-success-container px-gutter-lg py-gutter-md font-body text-body-lg"></div>
+
+      <div>
+        <h1 class="font-headline text-headline-lg text-light-on-surface">Administrator Settings</h1>
+        <p class="font-body text-body-lg text-light-on-surface-variant mt-gutter-xs">
+          Configure building details, flats, table columns, language, and resident permissions.
+        </p>
+      </div>
+
+      <!-- Read-Only Lock Notice -->
+      <section id="settings-readonly-notice" class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex items-center gap-gutter-md">
+        <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">lock</span>
+        <p class="font-body text-body-lg text-light-on-surface-variant">
+          Settings can only be changed by an Administrator. Switch to Administrator mode at the top right to edit.
+        </p>
+      </section>
+
+      <!-- 1. Building Title, Starting Year & Opening Balance -->
+      <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Building &amp; Ledger Setup</h2>
+        <form id="building-form" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg">
+          <label class="flex flex-col gap-gutter-xs md:col-span-1">
+            <span class="font-body text-label-lg text-light-on-surface">Building Title</span>
+            <input id="set-building-title" type="text" placeholder="Enter building name" class="min-h-12 w-full rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">Starting Year</span>
+            <select id="set-starting-year" class="min-h-12 w-full rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+              <option value="2023">2023</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-body text-label-lg text-light-on-surface">Opening Balance</span>
+            <input id="set-opening-balance" type="number" min="0" placeholder="0" class="min-h-12 w-full rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface placeholder:text-light-outline focus:border-light-primary focus:ring-2 focus:ring-light-primary">
+          </label>
+
+          <div class="md:col-span-3 flex justify-end">
+            <button id="save-building-btn" type="submit" class="inline-flex items-center justify-center min-h-12 px-gutter-xl py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+              <span>Save Building Setup</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 2. Custom Column Management & Flat Management -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        <!-- Custom Column Management -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Custom Table Columns</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Add or remove headings for the Monthly Records table.</p>
+          </div>
+
+          <form id="add-col-form" class="flex flex-col sm:flex-row gap-gutter-sm">
+            <input id="new-col-name" type="text" placeholder="Enter column heading" class="min-h-12 flex-1 rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface">
+            <button type="submit" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+              <span>Add Column</span>
+            </button>
+          </form>
+
+          <div id="columns-list" class="flex flex-col gap-gutter-sm"></div>
+        </section>
+
+        <!-- Flat Management -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Flat Management</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Add or remove flats in this building.</p>
+          </div>
+
+          <form id="add-flat-form" class="flex flex-col sm:flex-row gap-gutter-sm">
+            <input id="new-flat-label" type="text" placeholder="Enter flat number or label" class="min-h-12 flex-1 rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface">
+            <button type="submit" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_home</span>
+              <span>Add Flat</span>
+            </button>
+          </form>
+
+          <div id="flats-list" class="flex flex-col gap-gutter-sm"></div>
+        </section>
+      </div>
+
+      <!-- 3. Language, Financial Visibility & Admin Access -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+        <!-- Language & Visibility -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg">
+          <h2 class="font-headline text-headline-md text-light-on-surface">Language &amp; Visibility</h2>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-lg text-light-on-surface">Display Language</span>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <button id="lang-en-btn" type="button" class="min-h-12 px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg">English</button>
+              <button id="lang-bn-btn" type="button" class="min-h-12 px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-body text-label-lg">বাংলা (Bengali)</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="font-body text-label-lg text-light-on-surface">Resident Financial Visibility</span>
+            <label class="flex items-center gap-gutter-md min-h-12 p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low cursor-pointer">
+              <input id="perm-dashboard" type="checkbox" checked class="w-6 h-6 rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-lg text-light-on-surface">Allow residents to view Dashboard balances</span>
+            </label>
+            <label class="flex items-center gap-gutter-md min-h-12 p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low cursor-pointer">
+              <input id="perm-expenses" type="checkbox" checked class="w-6 h-6 rounded border-light-outline text-light-primary focus:ring-light-primary">
+              <span class="font-body text-body-lg text-light-on-surface">Allow residents to view Expenditure history</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Administrator Access Management -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-md text-light-on-surface">Administrator Access</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Manage email addresses permitted to edit records via Google Firebase.</p>
+          </div>
+
+          <form id="add-admin-form" class="flex flex-col sm:flex-row gap-gutter-sm">
+            <input id="new-admin-email" type="email" placeholder="Enter administrator email" class="min-h-12 flex-1 rounded border border-light-outline bg-light-surface px-gutter-md py-gutter-sm font-body text-body-lg text-light-on-surface">
+            <button type="submit" class="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">person_add</span>
+              <span>Add Admin</span>
+            </button>
+          </form>
+
+          <div id="admins-list" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+            <p class="font-body text-body-md text-light-on-surface-variant">No administrator emails added yet.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Confirmation Dialog for Destructive Operations -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-gutter-md">
+      <div role="alertdialog" aria-modal="true" class="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm text-light-error">
+          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">warning</span>
+          <h2 class="font-headline text-headline-md text-light-on-surface">Confirm Removal</h2>
+        </div>
+        <p id="confirm-message" class="font-body text-body-lg text-light-on-surface-variant">Are you sure you want to remove this item? This action cannot be undone.</p>
+        <div class="flex flex-wrap justify-end gap-gutter-sm">
+          <button id="confirm-cancel" type="button" class="min-h-12 px-gutter-lg py-gutter-sm rounded border border-light-outline bg-light-surface text-light-primary font-body text-label-lg">Cancel</button>
+          <button id="confirm-ok" type="button" class="min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-error text-light-on-error font-body text-label-lg">Yes, Remove</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-light-outline-variant bg-light-surface-container-low">
+      <div class="max-w-6xl mx-auto px-gutter-md md:px-gutter-lg py-gutter-md flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-light-on-surface-variant">
+        <p class="font-body text-body-md">FlatLedger — Simple Residential Maintenance &amp; Expense Ledger</p>
+        <p class="font-body text-label-md">Read-only for Residents • Editable by Administrators</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'flatledger_state_v1';
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return { role: 'resident', lang: 'en', buildingTitle: '', startingYear: 2023, openingBalance: 0, flats: [], columns: [], payments: [], expenses: [], admins: [] };
+      }
+      function saveState(st) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+      }
+
+      const state = loadState();
+      if (!state.admins) state.admins = [];
+      let pendingDelete = null;
+
+      function showBanner(msg) {
+        const b = document.getElementById('settings-feedback');
+        b.textContent = msg;
+        b.classList.remove('hidden');
+      }
+
+      function openConfirm(msg, onConfirm) {
+        document.getElementById('confirm-message').textContent = msg;
+        pendingDelete = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        pendingDelete = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+      });
+
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        if (pendingDelete) pendingDelete();
+        pendingDelete = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+        render();
+      });
+
+      function render() {
+        document.getElementById('header-building-title').textContent = state.buildingTitle ? state.buildingTitle : 'Building Title: Not configured yet';
+        document.getElementById('set-building-title').value = state.buildingTitle || '';
+        document.getElementById('set-starting-year').value = String(state.startingYear || 2023);
+        document.getElementById('set-opening-balance').value = state.openingBalance || '';
+
+        const isAdmin = state.role === 'admin';
+        const badge = document.getElementById('role-badge');
+        const badgeText = document.getElementById('role-badge-text');
+        const toggleBtnLabel = document.getElementById('toggle-role-label');
+        const lockNotice = document.getElementById('settings-readonly-notice');
+
+        if (isAdmin) {
+          badge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-primary-90 text-light-primary';
+          badgeText.textContent = 'Administrator (Edit Mode)';
+          toggleBtnLabel.textContent = 'Switch to Resident';
+          lockNotice.classList.add('hidden');
+        } else {
+          badge.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container';
+          badgeText.textContent = 'Resident (View Only)';
+          toggleBtnLabel.textContent = 'Switch to Admin';
+          lockNotice.classList.remove('hidden');
+        }
+
+        const colsList = document.getElementById('columns-list');
+        if (!state.columns || state.columns.length === 0) {
+          colsList.innerHTML = `<div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface-variant">No custom columns added yet. Add column headings above.</div>`;
+        } else {
+          colsList.innerHTML = state.columns.map((c, idx) => `
+            <div class="flex items-center justify-between gap-gutter-sm rounded border border-light-outline-variant px-gutter-md py-gutter-sm">
+              <span class="font-body text-body-lg text-light-on-surface">${c}</span>
+              <button type="button" data-del-col="${idx}" class="inline-flex items-center gap-gutter-xs min-h-12 px-gutter-md rounded text-light-error font-body text-label-md hover:bg-light-error-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                <span>Remove</span>
+              </button>
+            </div>
+          `).join('');
+          colsList.querySelectorAll('[data-del-col]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-del-col'));
+              openConfirm(`Remove column "${state.columns[i]}" from Monthly Records?`, () => {
+                state.columns.splice(i, 1);
+                saveState(state);
+                showBanner('Column removed.');
+              });
+            });
+          });
+        }
+
+        const flatsList = document.getElementById('flats-list');
+        if (!state.flats || state.flats.length === 0) {
+          flatsList.innerHTML = `<div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md font-body text-body-md text-light-on-surface-variant">No flats added yet. Add your building's flats above.</div>`;
+        } else {
+          flatsList.innerHTML = state.flats.map((f, idx) => `
+            <div class="flex items-center justify-between gap-gutter-sm rounded border border-light-outline-variant px-gutter-md py-gutter-sm">
+              <span class="font-body text-body-lg text-light-on-surface">${f.label}</span>
+              <button type="button" data-del-flat="${idx}" class="inline-flex items-center gap-gutter-xs min-h-12 px-gutter-md rounded text-light-error font-body text-label-md hover:bg-light-error-container">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                <span>Remove</span>
+              </button>
+            </div>
+          `).join('');
+          flatsList.querySelectorAll('[data-del-flat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-del-flat'));
+              openConfirm(`Remove flat "${state.flats[i].label}"?`, () => {
+                state.flats.splice(i, 1);
+                saveState(state);
+                showBanner('Flat removed.');
+              });
+            });
+          });
+        }
+
+        const adminsList = document.getElementById('admins-list');
+        if (!state.admins || state.admins.length === 0) {
+          adminsList.innerHTML = `<p class="font-body text-body-md text-light-on-surface-variant">No administrator emails added yet.</p>`;
+        } else {
+          adminsList.innerHTML = state.admins.map((email, idx) => `
+            <div class="flex items-center justify-between gap-gutter-sm py-gutter-xs">
+              <span class="font-body text-body-md text-light-on-surface">${email}</span>
+              <button type="button" data-del-admin="${idx}" class="text-light-error font-body text-label-md hover:underline">Remove</button>
+            </div>
+          `).join('');
+          adminsList.querySelectorAll('[data-del-admin]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const i = Number(btn.getAttribute('data-del-admin'));
+              openConfirm(`Remove administrator access for "${state.admins[i]}"?`, () => {
+                state.admins.splice(i, 1);
+                saveState(state);
+                showBanner('Administrator removed.');
+              });
+            });
+          });
+        }
+      }
+
+      document.getElementById('toggle-role-btn').addEventListener('click', () => {
+        state.role = state.role === 'admin' ? 'resident' : 'admin';
+        saveState(state);
+        render();
+      });
+
+      document.getElementById('building-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.buildingTitle = document.getElementById('set-building-title').value.trim();
+        state.startingYear = Number(document.getElementById('set-starting-year').value);
+        state.openingBalance = Number(document.getElementById('set-opening-balance').value || 0);
+        saveState(state);
+        showBanner('Building setup saved.');
+        render();
+      });
+
+      document.getElementById('add-col-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('new-col-name').value.trim();
+        if (!val) return;
+        state.columns.push(val);
+        saveState(state);
+        document.getElementById('new-col-name').value = '';
+        showBanner('Column added.');
+        render();
+      });
+
+      document.getElementById('add-flat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('new-flat-label').value.trim();
+        if (!val) return;
+        state.flats.push({ id: 'flat_' + Date.now(), label: val, values: {} });
+        saveState(state);
+        document.getElementById('new-flat-label').value = '';
+        showBanner('Flat added.');
+        render();
+      });
+
+      document.getElementById('add-admin-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('new-admin-email').value.trim();
+        if (!val) return;
+        state.admins.push(val);
+        saveState(state);
+        document.getElementById('new-admin-email').value = '';
+        showBanner('Administrator email added.');
+        render();
+      });
+
+      document.getElementById('lang-en-btn').addEventListener('click', () => {
+        state.lang = 'en';
+        saveState(state);
+        showBanner('Language set to English.');
+      });
+      document.getElementById('lang-bn-btn').addEventListener('click', () => {
+        state.lang = 'bn';
+        saveState(state);
+        showBanner('ভাষা বাংলায় সেট করা হয়েছে (Language set to Bengali).');
+      });
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

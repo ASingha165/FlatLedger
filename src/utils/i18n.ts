@@ -1,0 +1,280 @@
+import type { LanguageCode, PaymentStatus } from '../types';
+
+export const MONTH_NAMES: Record<LanguageCode, string[]> = {
+  en: [
+    'January',
+    'February',
+    'March',
+    'April',
+    'May',
+    'June',
+    'July',
+    'August',
+    'September',
+    'October',
+    'November',
+    'December',
+  ],
+  bn: [
+    'জানুয়ারি',
+    'ফেব্রুয়ারি',
+    'মার্চ',
+    'এপ্রিল',
+    'মে',
+    'জুন',
+    'জুলাই',
+    'আগস্ট',
+    'সেপ্টেম্বর',
+    'অক্টোবর',
+    'নভেম্বর',
+    'ডিসেম্বর',
+  ],
+};
+
+export interface Translations {
+  appTitle: string;
+  buildingNotConfigured: string;
+  residentBadge: string;
+  adminBadge: string;
+  signInAdmin: string;
+  signOut: string;
+  navDashboard: string;
+  navRecords: string;
+  navExpenses: string;
+  navSettings: string;
+  dashTitle: string;
+  dashSubtitle: string;
+  labelYear: string;
+  labelMonth: string;
+  allMonths: string;
+  cardCollected: string;
+  cardExpenses: string;
+  cardBalance: string;
+  cardOutstanding: string;
+  noPaymentsYet: string;
+  noExpensesYet: string;
+  balanceFormula: string;
+  noUnpaidFlats: string;
+  recentTxTitle: string;
+  openMonthlyRecords: string;
+  searchTransactions: string;
+  noTransactionsYet: string;
+  recordsTitle: string;
+  recordsSubtitle: string;
+  searchFlats: string;
+  searchFlatsPlaceholder: string;
+  addFlat: string;
+  recordPayment: string;
+  downloadPdf: string;
+  downloadExcel: string;
+  statusIndicators: string;
+  statusPaid: string;
+  statusPartial: string;
+  statusUnpaid: string;
+  configureColumns: string;
+  noFlatsYet: string;
+  expensesTitle: string;
+  expensesSubtitle: string;
+  totalExpenditure: string;
+  addExpense: string;
+  categoryElectricity: string;
+  amount: string;
+  billingMonth: string;
+  billingYear: string;
+  paymentDate: string;
+  optionalReceipt: string;
+  optionalRemarks: string;
+  expenditureHistory: string;
+  residentReadOnlyExpenses: string;
+  settingsTitle: string;
+  settingsSubtitle: string;
+  settingsReadOnlyNotice: string;
+  buildingSetup: string;
+  buildingTitleLabel: string;
+  startingYearLabel: string;
+  openingBalanceLabel: string;
+  defaultMonthlyDueLabel: string;
+  saveBuildingSetup: string;
+  customColumnsTitle: string;
+  customColumnsSubtitle: string;
+  addColumn: string;
+  flatManagementTitle: string;
+  flatManagementSubtitle: string;
+  languageVisibilityTitle: string;
+  displayLanguage: string;
+  saving: string;
+  saved: string;
+  failed: string;
+}
+
+const EN: Translations = {
+  appTitle: 'FlatLedger',
+  buildingNotConfigured: 'Building Title: Not configured yet',
+  residentBadge: 'Resident (View Only)',
+  adminBadge: 'Administrator',
+  signInAdmin: 'Admin Sign In',
+  signOut: 'Sign Out',
+  navDashboard: 'Dashboard',
+  navRecords: 'Monthly Records',
+  navExpenses: 'Expenses',
+  navSettings: 'Settings',
+  dashTitle: 'Building Summary',
+  dashSubtitle:
+    'Clear overview of maintenance collected, building expenses, and available balance.',
+  labelYear: 'Year',
+  labelMonth: 'Month',
+  allMonths: 'All Months',
+  cardCollected: 'Total Maintenance Collected',
+  cardExpenses: 'Total Expenses',
+  cardBalance: 'Available Balance',
+  cardOutstanding: 'Outstanding Maintenance',
+  noPaymentsYet: 'No payments recorded yet',
+  noExpensesYet: 'No expenses recorded yet',
+  balanceFormula: 'Opening balance + collected − expenses',
+  noUnpaidFlats: 'No unpaid flats for this period',
+  recentTxTitle: 'Recent Transactions',
+  openMonthlyRecords: 'Open Monthly Records',
+  searchTransactions: 'Search transactions by flat, remark, or category',
+  noTransactionsYet: 'No transactions recorded for this period yet.',
+  recordsTitle: 'Monthly Records',
+  recordsSubtitle: 'Select a year and month to view or update flat maintenance records.',
+  searchFlats: 'Search Flats',
+  searchFlatsPlaceholder: 'Search by flat number or name',
+  addFlat: 'Add Flat',
+  recordPayment: 'Record Payment',
+  downloadPdf: 'Download PDF',
+  downloadExcel: 'Download Excel',
+  statusIndicators: 'Status Indicators:',
+  statusPaid: 'Paid',
+  statusPartial: 'Partial',
+  statusUnpaid: 'Unpaid',
+  configureColumns: 'Configure Table Columns',
+  noFlatsYet:
+    'No flats have been added yet. An administrator can add flats here or in Settings.',
+  expensesTitle: 'Expenses',
+  expensesSubtitle:
+    'Track building expenditure. Currently configured for Electricity Bill payments.',
+  totalExpenditure: 'Total Expenditure',
+  addExpense: 'Add Expense',
+  categoryElectricity: 'Electricity Bill',
+  amount: 'Amount (₹)',
+  billingMonth: 'Billing Month',
+  billingYear: 'Billing Year',
+  paymentDate: 'Payment Date',
+  optionalReceipt: 'Optional Receipt Upload',
+  optionalRemarks: 'Optional Remarks',
+  expenditureHistory: 'Expenditure History',
+  residentReadOnlyExpenses:
+    'You are viewing in Resident (Read-Only) mode. Sign in as an Administrator to add or edit expenses.',
+  settingsTitle: 'Administrator Settings',
+  settingsSubtitle:
+    'Configure building details, flats, table columns, language, and resident permissions.',
+  settingsReadOnlyNotice:
+    'Settings can only be changed by an Administrator. Sign in as Administrator at the top right to edit.',
+  buildingSetup: 'Building & Ledger Setup',
+  buildingTitleLabel: 'Building Heading',
+  startingYearLabel: 'Starting Financial Year',
+  openingBalanceLabel: 'Opening Balance (₹)',
+  defaultMonthlyDueLabel: 'Default Monthly Maintenance (₹)',
+  saveBuildingSetup: 'Save Building Setup',
+  customColumnsTitle: 'Custom Table Columns',
+  customColumnsSubtitle: 'Add, rename, reorder, or hide columns for Monthly Records.',
+  addColumn: 'Add Column',
+  flatManagementTitle: 'Flat Management',
+  flatManagementSubtitle: 'Add, rename, or deactivate flats in this building.',
+  languageVisibilityTitle: 'Language & Visibility',
+  displayLanguage: 'Display Language',
+  saving: 'Saving…',
+  saved: 'Saved to cloud',
+  failed: 'Save failed',
+};
+
+const BN: Translations = {
+  appTitle: 'FlatLedger',
+  buildingNotConfigured: 'ভবনের নাম: এখনো সেট করা হয়নি',
+  residentBadge: 'বাসিন্দা (শুধুমাত্র দেখার জন্য)',
+  adminBadge: 'প্রশাসক',
+  signInAdmin: 'প্রশাসক লগইন',
+  signOut: 'লগআউট',
+  navDashboard: 'ড্যাশবোর্ড',
+  navRecords: 'মাসিক হিসাব',
+  navExpenses: 'খরচ',
+  navSettings: 'সেটিংস',
+  dashTitle: 'ভবনের সারসংক্ষেপ',
+  dashSubtitle: 'আদায় করা রক্ষণাবেক্ষণ, খরচ এবং অবশিষ্ট তহবিলের সহজ হিসাব।',
+  labelYear: 'বছর',
+  labelMonth: 'মাস',
+  allMonths: 'সব মাস',
+  cardCollected: 'মোট রক্ষণাবেক্ষণ আদায়',
+  cardExpenses: 'মোট খরচ',
+  cardBalance: 'বর্তমান তহবিল',
+  cardOutstanding: 'বকেয়া রক্ষণাবেক্ষণ',
+  noPaymentsYet: 'এখনো কোনো জমা রেকর্ড হয়নি',
+  noExpensesYet: 'এখনো কোনো খরচ রেকর্ড হয়নি',
+  balanceFormula: 'প্রারম্ভিক তহবিল + মোট আদায় − মোট খরচ',
+  noUnpaidFlats: 'এই সময়ে কোনো বকেয়া ফ্ল্যাট নেই',
+  recentTxTitle: 'সাম্প্রতিক লেনদেন',
+  openMonthlyRecords: 'মাসিক হিসাব দেখুন',
+  searchTransactions: 'ফ্ল্যাট, মন্তব্য বা ধরন দিয়ে খুঁজুন',
+  noTransactionsYet: 'এই সময়ের জন্য এখনো কোনো লেনদেন নেই।',
+  recordsTitle: 'মাসিক হিসাব',
+  recordsSubtitle: 'ফ্ল্যাটের রক্ষণাবেক্ষণ দেখতে বা আপডেট করতে বছর ও মাস নির্বাচন করুন।',
+  searchFlats: 'ফ্ল্যাট খুঁজুন',
+  searchFlatsPlaceholder: 'ফ্ল্যাট নম্বর বা নাম লিখুন',
+  addFlat: 'ফ্ল্যাট যোগ করুন',
+  recordPayment: 'জমা লিখুন',
+  downloadPdf: 'PDF ডাউনলোড',
+  downloadExcel: 'Excel ডাউনলোড',
+  statusIndicators: 'অবস্থা নির্দেশক:',
+  statusPaid: 'পরিশোধিত',
+  statusPartial: 'আংশিক',
+  statusUnpaid: 'বকেয়া',
+  configureColumns: 'টেবিল কলাম সাজান',
+  noFlatsYet:
+    'এখনো কোনো ফ্ল্যাট যোগ করা হয়নি। প্রশাসক এখান থেকে বা সেটিংস থেকে ফ্ল্যাট যোগ করতে পারেন।',
+  expensesTitle: 'খরচ',
+  expensesSubtitle: 'ভবনের খরচ পরিচালনা করুন। বর্তমানে বিদ্যুৎ বিল যুক্ত আছে।',
+  totalExpenditure: 'মোট খরচ',
+  addExpense: 'খরচ যোগ করুন',
+  categoryElectricity: 'বিদ্যুৎ বিল',
+  amount: 'পরিমাণ (₹)',
+  billingMonth: 'বিলের মাস',
+  billingYear: 'বিলের বছর',
+  paymentDate: 'পরিশোধের তারিখ',
+  optionalReceipt: 'রসিদ আপলোড (ঐচ্ছিক)',
+  optionalRemarks: 'মন্তব্য (ঐচ্ছিক)',
+  expenditureHistory: 'খরচের তালিকা',
+  residentReadOnlyExpenses:
+    'আপনি শুধুমাত্র দেখার মোডে আছেন। খরচ যোগ বা পরিবর্তন করতে প্রশাসক হিসেবে লগইন করুন।',
+  settingsTitle: 'প্রশাসক সেটিংস',
+  settingsSubtitle: 'ভবনের তথ্য, ফ্ল্যাট, কলাম, ভাষা এবং বাসিন্দাদের অনুমতি সেট করুন।',
+  settingsReadOnlyNotice:
+    'সেটিংস শুধুমাত্র প্রশাসক পরিবর্তন করতে পারবেন। উপরে ডানদিকে প্রশাসক লগইন করুন।',
+  buildingSetup: 'ভবন ও হিসাব সেটআপ',
+  buildingTitleLabel: 'ভবনের শিরোনাম',
+  startingYearLabel: 'শুরুর অর্থবছর',
+  openingBalanceLabel: 'প্রারম্ভিক তহবিল (₹)',
+  defaultMonthlyDueLabel: 'ডিফল্ট মাসিক রক্ষণাবেক্ষণ (₹)',
+  saveBuildingSetup: 'সেটআপ সংরক্ষণ করুন',
+  customColumnsTitle: 'টেবিলের কলাম',
+  customColumnsSubtitle: 'মাসিক হিসাবের কলাম যোগ, নাম পরিবর্তন বা লুকান।',
+  addColumn: 'কলাম যোগ করুন',
+  flatManagementTitle: 'ফ্ল্যাট পরিচালনা',
+  flatManagementSubtitle: 'ভবনের ফ্ল্যাট যোগ, নাম পরিবর্তন বা নিষ্ক্রিয় করুন।',
+  languageVisibilityTitle: 'ভাষা ও প্রদর্শন',
+  displayLanguage: 'ভাষা নির্বাচন',
+  saving: 'সংরক্ষণ হচ্ছে…',
+  saved: 'ক্লাউডে সংরক্ষিত',
+  failed: 'সংরক্ষণ ব্যর্থ হয়েছে',
+};
+
+export function t(lang: LanguageCode): Translations {
+  return lang === 'bn' ? BN : EN;
+}
+
+export function translateStatus(status: PaymentStatus, lang: LanguageCode): string {
+  const dict = t(lang);
+  if (status === 'PAID') return dict.statusPaid;
+  if (status === 'PARTIAL') return dict.statusPartial;
+  return dict.statusUnpaid;
+}
