@@ -456,6 +456,129 @@ export default {
           return jsonResponse(req, env, 200, { ok: true });
         }
 
+        if (action === 'ADD_RESIDENT') {
+          const residentName = String(payload.residentName || '').trim();
+          const flatNumber = String(payload.flatNumber || '').trim();
+          if (!residentName) {
+            return jsonResponse(req, env, 400, { error: 'Resident name is required.' });
+          }
+          const id = crypto.randomUUID();
+          const resDoc = {
+            id,
+            residentName,
+            flatNumber,
+            active: true,
+            customValues: {},
+            createdAt: now,
+            updatedAt: now,
+          };
+          await fs.setDoc(`buildings/${buildingId}/residents/${id}`, resDoc);
+          await writeAuditLog(fs, buildingId, {
+            action: 'ADD_RESIDENT',
+            entityType: 'resident',
+            entityId: id,
+            summary: `Added resident ${residentName}`,
+            after: resDoc,
+          });
+          return jsonResponse(req, env, 200, { ok: true, id });
+        }
+
+        if (action === 'UPDATE_RESIDENT') {
+          const residentId = String(payload.residentId || '');
+          const updates = (payload.updates ?? {}) as Record<string, unknown>;
+          const prev = await fs.getDoc(`buildings/${buildingId}/residents/${residentId}`);
+          if (!prev) return jsonResponse(req, env, 404, { error: 'Resident not found.' });
+          const nextName = String(updates.residentName ?? prev.residentName).trim();
+          if (!nextName) {
+            return jsonResponse(req, env, 400, { error: 'Resident name cannot be empty.' });
+          }
+          const next = {
+            ...prev,
+            ...updates,
+            residentName: nextName,
+            flatNumber: String(updates.flatNumber ?? prev.flatNumber ?? '').trim(),
+            updatedAt: now,
+          };
+          await fs.setDoc(`buildings/${buildingId}/residents/${residentId}`, next);
+          await writeAuditLog(fs, buildingId, {
+            action: updates.active === false ? 'DEACTIVATE_RESIDENT' : 'UPDATE_RESIDENT',
+            entityType: 'resident',
+            entityId: residentId,
+            summary: `Updated resident ${next.residentName}`,
+            before: prev,
+            after: next,
+          });
+          return jsonResponse(req, env, 200, { ok: true });
+        }
+
+        if (action === 'DELETE_RESIDENT') {
+          const residentId = String(payload.residentId || '');
+          const prev = await fs.getDoc(`buildings/${buildingId}/residents/${residentId}`);
+          if (prev) {
+            await fs.deleteDoc(`buildings/${buildingId}/residents/${residentId}`);
+            await writeAuditLog(fs, buildingId, {
+              action: 'DELETE_RESIDENT',
+              entityType: 'resident',
+              entityId: residentId,
+              summary: `Deleted resident ${String(prev.residentName || residentId)}`,
+              before: prev,
+            });
+          }
+          return jsonResponse(req, env, 200, { ok: true });
+        }
+
+        if (action === 'MIGRATE_LEGACY_FLAT') {
+          const flatId = String(payload.flatId || '');
+          const residentId = String(payload.residentId || '');
+          if (!flatId || !residentId) {
+            return jsonResponse(req, env, 400, { error: 'flatId and residentId are required.' });
+          }
+          const resident = await fs.getDoc(`buildings/${buildingId}/residents/${residentId}`);
+          if (!resident) return jsonResponse(req, env, 404, { error: 'Target resident not found.' });
+
+          const allDues = await fs.listCollection(`buildings/${buildingId}/monthlyDues`);
+          let migratedDues = 0;
+          for (const d of allDues) {
+            if (d.data.flatId === flatId && !d.data.residentId) {
+              const year = Number(d.data.year);
+              const month = Number(d.data.month);
+              const mm = String(month + 1).padStart(2, '0');
+              const newDueId = `${year}-${mm}_${residentId}`;
+              await fs.setDoc(`buildings/${buildingId}/monthlyDues/${newDueId}`, {
+                ...d.data,
+                id: newDueId,
+                residentId,
+                updatedAt: now,
+              });
+              migratedDues += 1;
+            }
+          }
+
+          const allPayments = await fs.listCollection(`buildings/${buildingId}/payments`);
+          let migratedPayments = 0;
+          for (const p of allPayments) {
+            if (p.data.flatId === flatId && !p.data.residentId) {
+              const year = Number(p.data.year);
+              const month = Number(p.data.month);
+              const mm = String(month + 1).padStart(2, '0');
+              await fs.setDoc(`buildings/${buildingId}/payments/${p.id}`, {
+                ...p.data,
+                residentId,
+                dueId: `${year}-${mm}_${residentId}`,
+              });
+              migratedPayments += 1;
+            }
+          }
+
+          await writeAuditLog(fs, buildingId, {
+            action: 'MIGRATE_LEGACY_FLAT',
+            entityType: 'resident',
+            entityId: residentId,
+            summary: `Migrated legacy flat ${flatId} (${migratedDues} dues, ${migratedPayments} payments) to resident ${String(resident.residentName)}`,
+          });
+          return jsonResponse(req, env, 200, { ok: true, migratedDues, migratedPayments });
+        }
+
         if (action === 'ADD_FLAT') {
           const flatNumber = String(payload.flatNumber || '').trim();
           const flatName = String(payload.flatName || '').trim();
@@ -525,17 +648,17 @@ export default {
           const year = Number(payload.year);
           const month = Number(payload.month);
           const defaultDue = Math.max(0, Number(payload.defaultDueAmountPaise || 0));
-          const flats = await fs.listCollection(`buildings/${buildingId}/flats`);
+          const residents = await fs.listCollection(`buildings/${buildingId}/residents`);
           let createdCount = 0;
           const mm = String(month + 1).padStart(2, '0');
-          for (const f of flats) {
-            if (!f.data.active) continue;
-            const dueId = `${year}-${mm}_${f.id}`;
+          for (const r of residents) {
+            if (!r.data.active) continue;
+            const dueId = `${year}-${mm}_${r.id}`;
             const existing = await fs.getDoc(`buildings/${buildingId}/monthlyDues/${dueId}`);
             if (!existing) {
               await fs.setDoc(`buildings/${buildingId}/monthlyDues/${dueId}`, {
                 id: dueId,
-                flatId: f.id,
+                residentId: r.id,
                 year,
                 month,
                 dueAmountPaise: defaultDue,
@@ -551,19 +674,19 @@ export default {
         }
 
         if (action === 'UPDATE_MONTHLY_DUE') {
-          const flatId = String(payload.flatId || '');
+          const residentId = String(payload.residentId || payload.flatId || '');
           const year = Number(payload.year);
           const month = Number(payload.month);
           const dueAmountPaise = Number(payload.dueAmountPaise);
-          if (!Number.isInteger(dueAmountPaise) || dueAmountPaise < 0) {
-            return jsonResponse(req, env, 400, { error: 'Invalid due amount.' });
+          if (!residentId || !Number.isInteger(dueAmountPaise) || dueAmountPaise < 0) {
+            return jsonResponse(req, env, 400, { error: 'Invalid resident or due amount.' });
           }
           const mm = String(month + 1).padStart(2, '0');
-          const dueId = `${year}-${mm}_${flatId}`;
+          const dueId = `${year}-${mm}_${residentId}`;
           const prev = await fs.getDoc(`buildings/${buildingId}/monthlyDues/${dueId}`);
           const next = {
             id: dueId,
-            flatId,
+            residentId,
             year,
             month,
             dueAmountPaise,
@@ -618,15 +741,15 @@ export default {
             }
           }
 
-          const flatId = String(payload.flatId || '');
+          const residentId = String(payload.residentId || payload.flatId || '');
           const year = Number(payload.year);
           const month = Number(payload.month);
           const mm = String(month + 1).padStart(2, '0');
-          const dueId = `${year}-${mm}_${flatId}`;
+          const dueId = `${year}-${mm}_${residentId}`;
           const prevDue = await fs.getDoc(`buildings/${buildingId}/monthlyDues/${dueId}`);
           await fs.setDoc(`buildings/${buildingId}/monthlyDues/${dueId}`, {
             id: dueId,
-            flatId,
+            residentId,
             year,
             month,
             dueAmountPaise: Number(
@@ -642,7 +765,7 @@ export default {
           const payDoc = {
             id: payId,
             dueId,
-            flatId,
+            residentId,
             year,
             month,
             amountPaise,
@@ -690,7 +813,8 @@ export default {
             await fs.setDoc(`buildings/${buildingId}/payments/${repId}`, {
               id: repId,
               dueId,
-              flatId: orig.flatId,
+              ...(orig.residentId ? { residentId: orig.residentId } : {}),
+              ...(orig.flatId ? { flatId: orig.flatId } : {}),
               year: orig.year,
               month: orig.month,
               amountPaise: correctedAmount,

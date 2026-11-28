@@ -15,14 +15,14 @@ import { useLedger } from '../hooks/useLedger';
 import { generateMonthlyExcel } from '../reports/excelReport';
 import { generateMonthlyPdf } from '../reports/pdfReport';
 import {
-  addFlat,
+  addResident,
   deleteMonthlyDue,
   ensureMonthlyDuesForPeriod,
   recordMaintenancePayment,
   reverseOrCorrectPayment,
   updateMonthlyDueAmount,
 } from '../services/ledgerService';
-import type { Flat, MonthlyDue, PaymentRecord } from '../types';
+import type { MonthlyDue, PaymentRecord, Resident } from '../types';
 import { formatCurrency, formatDateDisplay } from '../utils/format';
 import { MONTH_NAMES, t } from '../utils/i18n';
 
@@ -32,7 +32,7 @@ export const MonthlyRecordsPage: React.FC = () => {
     user,
     isAdmin,
     settings,
-    flats,
+    residents,
     dues,
     payments,
     expenses,
@@ -53,38 +53,37 @@ export const MonthlyRecordsPage: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Add Flat Modal
-  const [addFlatOpen, setAddFlatOpen] = useState(false);
+  // Add Resident Modal
+  const [addResidentOpen, setAddResidentOpen] = useState(false);
+  const [newResidentName, setNewResidentName] = useState('');
   const [newFlatNumber, setNewFlatNumber] = useState('');
-  const [newFlatName, setNewFlatName] = useState('');
 
   // Record Payment Modal
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
-  const [payFlatId, setPayFlatId] = useState('');
+  const [payResidentId, setPayResidentId] = useState('');
   const [payAmount, setPayAmount] = useState('');
   const [payDate, setPayDate] = useState(new Date().toISOString().slice(0, 10));
   const [payRemarks, setPayRemarks] = useState('');
   const [idempotencyKey, setIdempotencyKey] = useState('');
 
   // Edit Due Modal
-  const [editDueFlat, setEditDueFlat] = useState<Flat | null>(null);
+  const [editDueResident, setEditDueResident] = useState<Resident | null>(null);
   const [editDueAmount, setEditDueAmount] = useState('');
   const [editCustomValues, setEditCustomValues] = useState<Record<string, string>>({});
   const [confirmRemoveDueId, setConfirmRemoveDueId] = useState<string | null>(null);
 
   // Payment History & Correction Modal
-  const [historyFlat, setHistoryFlat] = useState<Flat | null>(null);
+  const [historyResident, setHistoryResident] = useState<Resident | null>(null);
   const [reversingPayment, setReversingPayment] = useState<PaymentRecord | null>(null);
   const [correctionAmount, setCorrectionAmount] = useState('');
   const [correctionReason, setCorrectionReason] = useState('');
 
-  const activeFlats = useMemo(() => flats.filter((f) => f.active), [flats]);
+  const activeResidents = useMemo(() => residents.filter((r) => r.active), [residents]);
 
-  // Idempotent monthly automation: when an admin views a period, ensure due docs exist for active flats
   useEffect(() => {
-    if (!isAdmin || !user || activeFlats.length === 0) return;
-    const missing = activeFlats.some((f) => {
-      const id = buildMonthlyDueId(selectedYear, selectedMonth, f.id);
+    if (!isAdmin || !user || activeResidents.length === 0) return;
+    const missing = activeResidents.some((r) => {
+      const id = buildMonthlyDueId(selectedYear, selectedMonth, r.id);
       return !dues.some((d) => d.id === id);
     });
     if (!missing) return;
@@ -92,7 +91,7 @@ export const MonthlyRecordsPage: React.FC = () => {
       buildingId,
       selectedYear,
       selectedMonth,
-      activeFlats,
+      activeResidents,
       settings.defaultMonthlyDuePaise
     ).catch((err) => {
       setActionError(err instanceof Error ? err.message : 'Could not initialize monthly dues.');
@@ -103,7 +102,7 @@ export const MonthlyRecordsPage: React.FC = () => {
     buildingId,
     selectedYear,
     selectedMonth,
-    activeFlats,
+    activeResidents,
     dues,
     settings.defaultMonthlyDuePaise,
   ]);
@@ -139,25 +138,25 @@ export const MonthlyRecordsPage: React.FC = () => {
     [periodPayments]
   );
 
-  const displayedFlats = useMemo(() => {
+  const displayedResidents = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
-    return flats.filter((f) => {
-      const dueId = buildMonthlyDueId(selectedYear, selectedMonth, f.id);
+    return residents.filter((r) => {
+      const dueId = buildMonthlyDueId(selectedYear, selectedMonth, r.id);
       const hasDue = dueMap.has(dueId);
-      if (!f.active && !hasDue) return false;
+      if (!r.active && !hasDue) return false;
       if (!q) return true;
       return (
-        f.flatNumber.toLowerCase().includes(q) ||
-        f.flatName.toLowerCase().includes(q)
+        r.residentName.toLowerCase().includes(q) ||
+        (r.flatNumber || '').toLowerCase().includes(q)
       );
     });
-  }, [flats, selectedYear, selectedMonth, dueMap, searchTerm]);
+  }, [residents, selectedYear, selectedMonth, dueMap, searchTerm]);
 
-  const openPaymentModal = (flatId?: string) => {
-    const targetFlatId = flatId || activeFlats[0]?.id || '';
-    setPayFlatId(targetFlatId);
-    if (targetFlatId) {
-      const dueId = buildMonthlyDueId(selectedYear, selectedMonth, targetFlatId);
+  const openPaymentModal = (residentId?: string) => {
+    const targetId = residentId || activeResidents[0]?.id || '';
+    setPayResidentId(targetId);
+    if (targetId) {
+      const dueId = buildMonthlyDueId(selectedYear, selectedMonth, targetId);
       const due = dueMap.get(dueId);
       const outstanding = calculateOutstandingForDue(
         due?.dueAmountPaise ?? settings.defaultMonthlyDuePaise,
@@ -174,24 +173,24 @@ export const MonthlyRecordsPage: React.FC = () => {
     setPaymentModalOpen(true);
   };
 
-  const handleAddFlat = async (e: React.FormEvent) => {
+  const handleAddResident = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !isAdmin) return;
     setActionError(null);
     try {
       setSubmitting(true);
       setSaveFeedback('saving', dict.saving);
-      await addFlat(
+      await addResident(
         buildingId,
-        { flatNumber: newFlatNumber, flatName: newFlatName },
+        { residentName: newResidentName, flatNumber: newFlatNumber },
         { uid: user.uid, email: user.email || '' }
       );
-      setSaveFeedback('saved', 'Flat added');
+      setSaveFeedback('saved', 'Resident added');
+      setNewResidentName('');
       setNewFlatNumber('');
-      setNewFlatName('');
-      setAddFlatOpen(false);
+      setAddResidentOpen(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to add flat.';
+      const msg = err instanceof Error ? err.message : 'Failed to add resident.';
       setActionError(msg);
       setSaveFeedback('failed', msg);
     } finally {
@@ -214,7 +213,7 @@ export const MonthlyRecordsPage: React.FC = () => {
       await recordMaintenancePayment(
         buildingId,
         {
-          flatId: payFlatId,
+          residentId: payResidentId,
           year: selectedYear,
           month: selectedMonth,
           amountPaise,
@@ -238,7 +237,7 @@ export const MonthlyRecordsPage: React.FC = () => {
 
   const handleSaveDue = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !isAdmin || !editDueFlat) return;
+    if (!user || !isAdmin || !editDueResident) return;
     setActionError(null);
     try {
       const dueAmountPaise = rupeesToPaise(editDueAmount || '0');
@@ -247,7 +246,7 @@ export const MonthlyRecordsPage: React.FC = () => {
       await updateMonthlyDueAmount(
         buildingId,
         {
-          flatId: editDueFlat.id,
+          residentId: editDueResident.id,
           year: selectedYear,
           month: selectedMonth,
           dueAmountPaise,
@@ -256,7 +255,7 @@ export const MonthlyRecordsPage: React.FC = () => {
         { uid: user.uid, email: user.email || '' }
       );
       setSaveFeedback('saved', 'Monthly due updated');
-      setEditDueFlat(null);
+      setEditDueResident(null);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to update due.';
       setActionError(msg);
@@ -297,15 +296,15 @@ export const MonthlyRecordsPage: React.FC = () => {
     }
   };
 
-  const flatHistoryPayments = useMemo(() => {
-    if (!historyFlat) return [];
+  const residentHistoryPayments = useMemo(() => {
+    if (!historyResident) return [];
     return payments.filter(
       (p) =>
-        p.flatId === historyFlat.id &&
+        p.residentId === historyResident.id &&
         p.year === selectedYear &&
         p.month === selectedMonth
     );
-  }, [historyFlat, payments, selectedYear, selectedMonth]);
+  }, [historyResident, payments, selectedYear, selectedMonth]);
 
   const canDownloadPdf = isAdmin || settings.residentCanDownloadPdf;
   const canDownloadExcel = isAdmin || settings.residentCanDownloadExcel;
@@ -402,18 +401,18 @@ export const MonthlyRecordsPage: React.FC = () => {
             <>
               <button
                 type="button"
-                onClick={() => setAddFlatOpen(true)}
+                onClick={() => setAddResidentOpen(true)}
                 className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  add_home
+                  person_add
                 </span>
                 <span>{dict.addFlat}</span>
               </button>
 
               <button
                 type="button"
-                disabled={activeFlats.length === 0}
+                disabled={activeResidents.length === 0}
                 onClick={() => openPaymentModal()}
                 className="inline-flex items-center justify-center gap-gutter-sm min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg hover:bg-light-primary-container disabled:opacity-50"
               >
@@ -431,7 +430,7 @@ export const MonthlyRecordsPage: React.FC = () => {
               onClick={() =>
                 generateMonthlyPdf({
                   settings,
-                  flats,
+                  residents,
                   dues,
                   payments,
                   expenses,
@@ -457,7 +456,7 @@ export const MonthlyRecordsPage: React.FC = () => {
               onClick={() =>
                 generateMonthlyExcel({
                   settings,
-                  flats,
+                  residents,
                   dues,
                   payments,
                   expenses,
@@ -525,7 +524,7 @@ export const MonthlyRecordsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
-              {displayedFlats.length === 0 ? (
+              {displayedResidents.length === 0 ? (
                 <tr>
                   <td
                     colSpan={visibleColumns.length + 1}
@@ -535,30 +534,31 @@ export const MonthlyRecordsPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                displayedFlats.map((flat) => {
-                  const dueId = buildMonthlyDueId(selectedYear, selectedMonth, flat.id);
+                displayedResidents.map((resident) => {
+                  const dueId = buildMonthlyDueId(selectedYear, selectedMonth, resident.id);
                   const due = dueMap.get(dueId);
                   const duePaise = due?.dueAmountPaise ?? 0;
                   const paidPaise = allocatedByDue[dueId] ?? due?.paidAmountPaise ?? 0;
+                  const outstandingPaise = calculateOutstandingForDue(duePaise, paidPaise);
                   const status = calculatePaymentStatus(duePaise, paidPaise);
 
                   return (
-                    <tr key={flat.id} className="hover:bg-light-surface-container-low">
+                    <tr key={resident.id} className="hover:bg-light-surface-container-low">
                       {visibleColumns.map((col) => {
-                        if (col.kind === 'flat') {
+                        if (col.kind === 'resident' || col.kind === 'flat') {
                           return (
                             <td
                               key={col.id}
                               className="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-body-lg"
                             >
-                              <span className="font-bold">{flat.flatNumber}</span>
-                              {flat.flatName && (
+                              <span className="font-bold">{resident.residentName}</span>
+                              {resident.flatNumber && (
                                 <span className="text-light-on-surface-variant">
                                   {' '}
-                                  — {flat.flatName}
+                                  ({resident.flatNumber})
                                 </span>
                               )}
-                              {!flat.active && (
+                              {!resident.active && (
                                 <span className="ml-2 text-label-sm text-light-outline">
                                   (Inactive)
                                 </span>
@@ -586,6 +586,16 @@ export const MonthlyRecordsPage: React.FC = () => {
                             </td>
                           );
                         }
+                        if (col.kind === 'outstanding') {
+                          return (
+                            <td
+                              key={col.id}
+                              className="px-gutter-md py-gutter-md border-r border-light-outline-variant font-mono text-mono-md tabular-nums"
+                            >
+                              {formatCurrency(outstandingPaise, lang)}
+                            </td>
+                          );
+                        }
                         if (col.kind === 'status') {
                           return (
                             <td
@@ -601,18 +611,18 @@ export const MonthlyRecordsPage: React.FC = () => {
                             key={col.id}
                             className="px-gutter-md py-gutter-md border-r border-light-outline-variant font-body text-body-md"
                           >
-                            {due?.customValues?.[col.id] ?? flat.customValues?.[col.id] ?? '—'}
+                            {due?.customValues?.[col.id] ?? resident.customValues?.[col.id] ?? '—'}
                           </td>
                         );
                       })}
 
                       <td className="px-gutter-md py-gutter-md">
                         <div className="flex flex-wrap gap-gutter-xs">
-                          {isAdmin && flat.active && (
+                          {isAdmin && resident.active && (
                             <>
                               <button
                                 type="button"
-                                onClick={() => openPaymentModal(flat.id)}
+                                onClick={() => openPaymentModal(resident.id)}
                                 className="min-h-10 px-gutter-sm py-gutter-xs rounded bg-light-primary text-light-on-primary font-body text-label-md"
                               >
                                 Pay
@@ -620,7 +630,7 @@ export const MonthlyRecordsPage: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setEditDueFlat(flat);
+                                  setEditDueResident(resident);
                                   setEditDueAmount(String(paiseToRupees(duePaise)));
                                   setEditCustomValues(due?.customValues ?? {});
                                 }}
@@ -632,7 +642,7 @@ export const MonthlyRecordsPage: React.FC = () => {
                           )}
                           <button
                             type="button"
-                            onClick={() => setHistoryFlat(flat)}
+                            onClick={() => setHistoryResident(resident)}
                             className="min-h-10 px-gutter-sm py-gutter-xs rounded border border-light-outline-variant font-body text-label-md text-light-on-surface hover:bg-light-surface-container-low"
                           >
                             History
@@ -648,8 +658,8 @@ export const MonthlyRecordsPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Add Flat Modal */}
-      {addFlatOpen && (
+      {/* Add Resident Modal */}
+      {addResidentOpen && (
         <div
           role="dialog"
           aria-modal="true"
@@ -662,38 +672,38 @@ export const MonthlyRecordsPage: React.FC = () => {
               </h2>
               <button
                 type="button"
-                onClick={() => setAddFlatOpen(false)}
+                onClick={() => setAddResidentOpen(false)}
                 className="min-h-12 min-w-12 rounded border border-light-outline-variant"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
-            <form onSubmit={handleAddFlat} className="flex flex-col gap-gutter-md">
+            <form onSubmit={handleAddResident} className="flex flex-col gap-gutter-md">
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-body text-label-lg">Flat Number / Identifier</span>
+                <span className="font-body text-label-lg">Resident Name</span>
                 <input
                   type="text"
                   required
-                  value={newFlatNumber}
-                  onChange={(e) => setNewFlatNumber(e.target.value)}
-                  placeholder="Enter flat identifier"
+                  value={newResidentName}
+                  onChange={(e) => setNewResidentName(e.target.value)}
+                  placeholder="Enter resident name"
                   className="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg"
                 />
               </label>
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-body text-label-lg">Flat / Resident Label (Optional)</span>
+                <span className="font-body text-label-lg">Flat Number / Identifier (Optional)</span>
                 <input
                   type="text"
-                  value={newFlatName}
-                  onChange={(e) => setNewFlatName(e.target.value)}
-                  placeholder="Enter resident or flat label"
+                  value={newFlatNumber}
+                  onChange={(e) => setNewFlatNumber(e.target.value)}
+                  placeholder="Optional flat identifier"
                   className="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg"
                 />
               </label>
               <div className="flex justify-end gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => setAddFlatOpen(false)}
+                  onClick={() => setAddResidentOpen(false)}
                   className="min-h-12 px-gutter-lg rounded border border-light-outline-variant font-body text-label-lg"
                 >
                   Cancel
@@ -733,16 +743,16 @@ export const MonthlyRecordsPage: React.FC = () => {
             </div>
             <form onSubmit={handleRecordPayment} className="flex flex-col gap-gutter-md">
               <label className="flex flex-col gap-gutter-xs">
-                <span className="font-body text-label-lg">Select Flat</span>
+                <span className="font-body text-label-lg">Select Resident</span>
                 <select
-                  value={payFlatId}
-                  onChange={(e) => setPayFlatId(e.target.value)}
+                  value={payResidentId}
+                  onChange={(e) => setPayResidentId(e.target.value)}
                   className="min-h-12 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg"
                 >
-                  {activeFlats.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.flatNumber}
-                      {f.flatName ? ` — ${f.flatName}` : ''}
+                  {activeResidents.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.residentName}
+                      {r.flatNumber ? ` (${r.flatNumber})` : ''}
                     </option>
                   ))}
                 </select>
@@ -806,7 +816,7 @@ export const MonthlyRecordsPage: React.FC = () => {
       )}
 
       {/* Edit Due Modal */}
-      {editDueFlat && (
+      {editDueResident && (
         <div
           role="dialog"
           aria-modal="true"
@@ -814,7 +824,7 @@ export const MonthlyRecordsPage: React.FC = () => {
         >
           <div className="w-full max-w-lg rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl flex flex-col gap-gutter-lg">
             <h2 className="font-headline text-headline-md text-light-on-surface">
-              Edit Due — {editDueFlat.flatNumber}
+              Edit Due — {editDueResident.residentName}
             </h2>
             <form onSubmit={handleSaveDue} className="flex flex-col gap-gutter-md">
               <label className="flex flex-col gap-gutter-xs">
@@ -853,7 +863,7 @@ export const MonthlyRecordsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    const dueId = buildMonthlyDueId(selectedYear, selectedMonth, editDueFlat.id);
+                    const dueId = buildMonthlyDueId(selectedYear, selectedMonth, editDueResident.id);
                     setConfirmRemoveDueId(dueId);
                   }}
                   className="min-h-12 px-gutter-md rounded border border-light-error text-light-error font-body text-label-lg"
@@ -863,7 +873,7 @@ export const MonthlyRecordsPage: React.FC = () => {
                 <div className="flex gap-gutter-sm">
                   <button
                     type="button"
-                    onClick={() => setEditDueFlat(null)}
+                    onClick={() => setEditDueResident(null)}
                     className="min-h-12 px-gutter-lg rounded border border-light-outline-variant font-body text-label-lg"
                   >
                     Cancel
@@ -883,7 +893,7 @@ export const MonthlyRecordsPage: React.FC = () => {
       )}
 
       {/* Payment History Modal */}
-      {historyFlat && (
+      {historyResident && (
         <div
           role="dialog"
           aria-modal="true"
@@ -892,24 +902,24 @@ export const MonthlyRecordsPage: React.FC = () => {
           <div className="w-full max-w-2xl rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl flex flex-col gap-gutter-lg max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="font-headline text-headline-md text-light-on-surface">
-                Payment History — {historyFlat.flatNumber} ({MONTH_NAMES[lang][selectedMonth]} {selectedYear})
+                Payment History — {historyResident.residentName} ({MONTH_NAMES[lang][selectedMonth]} {selectedYear})
               </h2>
               <button
                 type="button"
-                onClick={() => setHistoryFlat(null)}
+                onClick={() => setHistoryResident(null)}
                 className="min-h-12 min-w-12 rounded border border-light-outline-variant"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
-            {flatHistoryPayments.length === 0 ? (
+            {residentHistoryPayments.length === 0 ? (
               <p className="font-body text-body-lg text-light-on-surface-variant">
-                No payments recorded for this flat in {MONTH_NAMES[lang][selectedMonth]} {selectedYear}.
+                No payments recorded for this resident in {MONTH_NAMES[lang][selectedMonth]} {selectedYear}.
               </p>
             ) : (
               <div className="divide-y divide-light-outline-variant border border-light-outline-variant rounded">
-                {flatHistoryPayments.map((p) => (
+                {residentHistoryPayments.map((p) => (
                   <div
                     key={p.id}
                     className="p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm"
@@ -963,7 +973,7 @@ export const MonthlyRecordsPage: React.FC = () => {
               email: user.email || '',
             }).then(() => {
               setSaveFeedback('saved', 'Monthly due removed');
-              setEditDueFlat(null);
+              setEditDueResident(null);
             });
           }
           setConfirmRemoveDueId(null);
@@ -971,7 +981,6 @@ export const MonthlyRecordsPage: React.FC = () => {
         onCancel={() => setConfirmRemoveDueId(null)}
       />
 
-      {/* Confirm Reverse/Correct Dialog */}
       <ConfirmDialog
         open={Boolean(reversingPayment)}
         title="Reverse or Correct Payment"

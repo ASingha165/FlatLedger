@@ -23,7 +23,17 @@ rules_version = '2';
 //      - updatedAt: string (optional, <= 64 chars)
 //      - updatedBy: string (optional, <= 128 chars)
 //
-// 2. Collection: buildings/{buildingId}/flats/{flatId} (public read)
+// 2. Collection: buildings/{buildingId}/residents/{residentId} (public read)
+//    Fields:
+//      - id: string (required, immutable, == residentId, 1..128 chars)
+//      - residentName: string (required, 1..120 chars)
+//      - flatNumber: string (optional, 0..40 chars)
+//      - active: bool (required)
+//      - customValues: map (optional, <= 30 entries)
+//      - createdAt: string (required, immutable, <= 64 chars)
+//      - updatedAt: string (required, <= 64 chars)
+//
+// 3. Collection: buildings/{buildingId}/flats/{flatId} (public read, legacy)
 //    Fields:
 //      - id: string (optional, immutable, 1..128 chars)
 //      - flatNumber: string (required, 1..32 chars)
@@ -33,10 +43,11 @@ rules_version = '2';
 //      - createdAt: string (optional, immutable, <= 64 chars)
 //      - updatedAt: string (optional, <= 64 chars)
 //
-// 3. Collection: buildings/{buildingId}/monthlyDues/{dueId} (public read)
+// 4. Collection: buildings/{buildingId}/monthlyDues/{dueId} (public read)
 //    Fields:
 //      - id: string (optional, immutable, 1..128 chars)
-//      - flatId: string (required, immutable, 1..128 chars)
+//      - residentId: string (optional if flatId present, immutable, 1..128 chars)
+//      - flatId: string (optional if residentId present, immutable, 1..128 chars)
 //      - year: int (required, immutable, 2023..2100)
 //      - month: int (required, immutable, 0..11)
 //      - dueAmountPaise: int (required, >= 0)
@@ -45,11 +56,12 @@ rules_version = '2';
 //      - createdAt: string (optional, immutable, <= 64 chars)
 //      - updatedAt: string (optional, <= 64 chars)
 //
-// 4. Collection: buildings/{buildingId}/payments/{paymentId} (public read, no delete)
+// 5. Collection: buildings/{buildingId}/payments/{paymentId} (public read, no delete)
 //    Fields:
 //      - id: string (optional, immutable, 1..128 chars)
 //      - dueId: string (required, immutable, 1..128 chars)
-//      - flatId: string (required, immutable, 1..128 chars)
+//      - residentId: string (optional if flatId present, immutable, 1..128 chars)
+//      - flatId: string (optional if residentId present, immutable, 1..128 chars)
 //      - year: int (required, immutable, 2023..2100)
 //      - month: int (required, immutable, 0..11)
 //      - amountPaise: int (required, immutable, > 0)
@@ -61,7 +73,7 @@ rules_version = '2';
 //      - createdAt: string (optional, immutable, <= 64 chars)
 //      - createdBy: string (required, immutable, == request.auth.uid on create)
 //
-// 5. Collection: buildings/{buildingId}/expenses/{expenseId}
+// 6. Collection: buildings/{buildingId}/expenses/{expenseId}
 //    (admin read, or public read when settings/general.residentCanViewExpenses == true; no delete)
 //    Fields:
 //      - id: string (optional, immutable, 1..128 chars)
@@ -79,11 +91,11 @@ rules_version = '2';
 //      - updatedAt: string (optional, <= 64 chars)
 //      - createdBy: string (optional, immutable, 1..128 chars)
 //
-// 6. Collection: buildings/{buildingId}/auditLogs/{auditLogId} (admin read, append-only)
+// 7. Collection: buildings/{buildingId}/auditLogs/{auditLogId} (admin read, append-only)
 //    Fields:
 //      - id: string (optional, 1..128 chars)
 //      - action: string (required, 1..64 chars)
-//      - entityType: string (required, 'settings' | 'flat' | 'due' | 'payment' | 'expense' | 'member')
+//      - entityType: string (required, 'settings' | 'resident' | 'flat' | 'due' | 'payment' | 'expense' | 'member')
 //      - entityId: string (required, 1..128 chars)
 //      - summary: string (optional, <= 500 chars)
 //      - before: map or null (optional, <= 50 entries)
@@ -93,7 +105,7 @@ rules_version = '2';
 //      - createdAt: string (optional, <= 64 chars)
 //      - serverCreatedAt: timestamp (optional)
 //
-// 7. Collection: buildings/{buildingId}/members/{userId}
+// 8. Collection: buildings/{buildingId}/members/{userId}
 //    (self get or admin get; admin list; admin create/update/delete for other users only)
 //    Fields:
 //      - uid: string (required, immutable, == userId)
@@ -218,6 +230,34 @@ service cloud.firestore {
              isValidOptionalString('updatedBy', 0, 128);
     }
 
+    function isValidResident(residentId) {
+      let data = request.resource.data;
+      return hasRequiredFields(['id', 'residentName', 'active', 'createdAt', 'updatedAt']) &&
+             hasOnlyAllowedFields([
+               'id',
+               'residentName',
+               'flatNumber',
+               'active',
+               'customValues',
+               'createdAt',
+               'updatedAt'
+             ]) &&
+             data.id is string &&
+             data.id == residentId &&
+             data.id.size() > 0 &&
+             data.id.size() <= 128 &&
+             data.residentName is string &&
+             data.residentName.size() > 0 &&
+             data.residentName.size() <= 120 &&
+             (!('flatNumber' in data) || (data.flatNumber is string && data.flatNumber.size() <= 40)) &&
+             data.active is bool &&
+             (!('customValues' in data) || (data.customValues is map && data.customValues.size() <= 30)) &&
+             data.createdAt is string &&
+             data.createdAt.size() <= 64 &&
+             data.updatedAt is string &&
+             data.updatedAt.size() <= 64;
+    }
+
     function isValidFlat() {
       let data = request.resource.data;
       return hasRequiredFields(['flatNumber', 'flatName', 'active']) &&
@@ -245,7 +285,6 @@ service cloud.firestore {
     function isValidMonthlyDue() {
       let data = request.resource.data;
       return hasRequiredFields([
-               'flatId',
                'year',
                'month',
                'dueAmountPaise',
@@ -253,6 +292,7 @@ service cloud.firestore {
              ]) &&
              hasOnlyAllowedFields([
                'id',
+               'residentId',
                'flatId',
                'year',
                'month',
@@ -263,9 +303,10 @@ service cloud.firestore {
                'updatedAt'
              ]) &&
              isValidOptionalString('id', 1, 128) &&
-             data.flatId is string &&
-             data.flatId.size() > 0 &&
-             data.flatId.size() <= 128 &&
+             isValidOptionalString('residentId', 1, 128) &&
+             isValidOptionalString('flatId', 1, 128) &&
+             (('residentId' in data && data.residentId is string && data.residentId.size() > 0) ||
+              ('flatId' in data && data.flatId is string && data.flatId.size() > 0)) &&
              data.year is int &&
              data.year >= 2023 &&
              data.year <= 2100 &&
@@ -287,7 +328,6 @@ service cloud.firestore {
       let data = request.resource.data;
       return hasRequiredFields([
                'dueId',
-               'flatId',
                'year',
                'month',
                'amountPaise',
@@ -298,6 +338,7 @@ service cloud.firestore {
              hasOnlyAllowedFields([
                'id',
                'dueId',
+               'residentId',
                'flatId',
                'year',
                'month',
@@ -314,9 +355,10 @@ service cloud.firestore {
              data.dueId is string &&
              data.dueId.size() > 0 &&
              data.dueId.size() <= 128 &&
-             data.flatId is string &&
-             data.flatId.size() > 0 &&
-             data.flatId.size() <= 128 &&
+             isValidOptionalString('residentId', 1, 128) &&
+             isValidOptionalString('flatId', 1, 128) &&
+             (('residentId' in data && data.residentId is string && data.residentId.size() > 0) ||
+              ('flatId' in data && data.flatId is string && data.flatId.size() > 0)) &&
              data.year is int &&
              data.year >= 2023 &&
              data.year <= 2100 &&
@@ -410,7 +452,7 @@ service cloud.firestore {
              data.action.size() > 0 &&
              data.action.size() <= 64 &&
              data.entityType is string &&
-             data.entityType in ['settings', 'flat', 'due', 'payment', 'expense', 'member'] &&
+             data.entityType in ['settings', 'resident', 'flat', 'due', 'payment', 'expense', 'member'] &&
              data.entityId is string &&
              data.entityId.size() > 0 &&
              data.entityId.size() <= 128 &&
@@ -461,7 +503,17 @@ service cloud.firestore {
         allow delete: if false;
       }
 
-      // 2. Flats (buildings/{buildingId}/flats/{flatId})
+      // 2. Residents (buildings/{buildingId}/residents/{residentId})
+      match /residents/{residentId} {
+        allow get, list: if true;
+        allow create: if isBuildingAdmin(buildingId) && isValidResident(residentId);
+        allow update: if isBuildingAdmin(buildingId) &&
+                         isValidResident(residentId) &&
+                         areImmutableFieldsUnchanged(['id', 'createdAt']);
+        allow delete: if isBuildingAdmin(buildingId);
+      }
+
+      // 3. Flats (buildings/{buildingId}/flats/{flatId}) (legacy)
       match /flats/{flatId} {
         allow get, list: if true;
         allow create: if isBuildingAdmin(buildingId) && isValidFlat();
@@ -471,17 +523,17 @@ service cloud.firestore {
         allow delete: if isBuildingAdmin(buildingId);
       }
 
-      // 3. Monthly Dues (buildings/{buildingId}/monthlyDues/{dueId})
+      // 4. Monthly Dues (buildings/{buildingId}/monthlyDues/{dueId})
       match /monthlyDues/{dueId} {
         allow get, list: if true;
         allow create: if isBuildingAdmin(buildingId) && isValidMonthlyDue();
         allow update: if isBuildingAdmin(buildingId) &&
                          isValidMonthlyDue() &&
-                         areImmutableFieldsUnchanged(['id', 'flatId', 'year', 'month', 'createdAt']);
+                         areImmutableFieldsUnchanged(['id', 'residentId', 'flatId', 'year', 'month', 'createdAt']);
         allow delete: if isBuildingAdmin(buildingId);
       }
 
-      // 4. Payments (buildings/{buildingId}/payments/{paymentId})
+      // 5. Payments (buildings/{buildingId}/payments/{paymentId})
       match /payments/{paymentId} {
         allow get, list: if true;
         allow create: if isBuildingAdmin(buildingId) &&
@@ -493,6 +545,7 @@ service cloud.firestore {
                          areImmutableFieldsUnchanged([
                            'id',
                            'dueId',
+                           'residentId',
                            'flatId',
                            'year',
                            'month',

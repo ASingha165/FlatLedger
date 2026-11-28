@@ -27,7 +27,8 @@ const mockLedgerValue = {
   lang: 'en' as const,
   setLang: vi.fn(),
   settings: DEFAULT_SETTINGS,
-  flats: [],
+  residents: [],
+  legacyFlats: [],
   dues: [],
   payments: [],
   expenses: [],
@@ -77,9 +78,9 @@ describe('Frontend Pages (Public Read-Only & Admin Security)', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('Monthly Records')).toBeInTheDocument();
-    expect(screen.queryByText('Add Flat')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add Resident')).not.toBeInTheDocument();
     expect(screen.queryByText('Record Payment')).not.toBeInTheDocument();
-    expect(screen.getByText(/No flats have been added yet/i)).toBeInTheDocument();
+    expect(screen.getByText(/No residents have been added yet/i)).toBeInTheDocument();
   });
 
   it('renders Expenses in public read-only mode', () => {

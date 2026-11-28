@@ -27,14 +27,16 @@ import type {
   Flat,
   MonthlyDue,
   PaymentRecord,
+  Resident,
   TableColumnConfig,
 } from '../types';
 
 export const DEFAULT_COLUMNS: TableColumnConfig[] = [
-  { id: 'col_flat', label: 'Flat', order: 0, visible: true, kind: 'flat', isDefault: true },
+  { id: 'col_resident', label: 'Resident Name', order: 0, visible: true, kind: 'resident', isDefault: true },
   { id: 'col_due', label: 'Monthly Due', order: 1, visible: true, kind: 'due', isDefault: true },
   { id: 'col_paid', label: 'Amount Paid', order: 2, visible: true, kind: 'paid', isDefault: true },
-  { id: 'col_status', label: 'Status', order: 3, visible: true, kind: 'status', isDefault: true },
+  { id: 'col_outstanding', label: 'Outstanding Amount', order: 3, visible: true, kind: 'outstanding', isDefault: true },
+  { id: 'col_status', label: 'Payment Status', order: 4, visible: true, kind: 'status', isDefault: true },
 ];
 
 export const DEFAULT_SETTINGS: BuildingSettings = {
@@ -178,7 +180,8 @@ export async function fetchMemberRole(
 
 export interface BuildingSubscriptions {
   onSettings: (settings: BuildingSettings) => void;
-  onFlats: (flats: Flat[]) => void;
+  onResidents: (residents: Resident[]) => void;
+  onLegacyFlats?: (flats: Flat[]) => void;
   onDues: (dues: MonthlyDue[]) => void;
   onPayments: (payments: PaymentRecord[]) => void;
   onExpenses: (expenses: ExpenseRecord[]) => void;
@@ -217,19 +220,39 @@ export function subscribeToBuildingData(
     )
   );
 
-  const flatsQ = query(
-    collection(firestore, 'buildings', buildingId, 'flats'),
-    orderBy('flatNumber', 'asc')
+  const residentsQ = query(
+    collection(firestore, 'buildings', buildingId, 'residents'),
+    orderBy('residentName', 'asc')
   );
   unsubscribers.push(
     onSnapshot(
-      flatsQ,
+      residentsQ,
       (snap) => {
-        callbacks.onFlats(snap.docs.map((d) => ({ ...(d.data() as Flat), id: d.id })));
+        callbacks.onResidents(
+          snap.docs.map((d) => ({ ...(d.data() as Resident), id: d.id }))
+        );
       },
       (err) => callbacks.onError?.(err)
     )
   );
+
+  if (callbacks.onLegacyFlats) {
+    const flatsQ = query(
+      collection(firestore, 'buildings', buildingId, 'flats'),
+      orderBy('flatNumber', 'asc')
+    );
+    unsubscribers.push(
+      onSnapshot(
+        flatsQ,
+        (snap) => {
+          callbacks.onLegacyFlats?.(
+            snap.docs.map((d) => ({ ...(d.data() as Flat), id: d.id }))
+          );
+        },
+        () => callbacks.onLegacyFlats?.([])
+      )
+    );
+  }
 
   const duesQ = collection(firestore, 'buildings', buildingId, 'monthlyDues');
   unsubscribers.push(
@@ -352,33 +375,33 @@ export async function saveSettings(
   await batch.commit();
 }
 
-export async function addFlat(
+export async function addResident(
   buildingId: string,
-  input: { flatNumber: string; flatName: string },
+  input: { residentName: string; flatNumber?: string },
   actor: ActorInfo
 ): Promise<string> {
-  const flatNumber = input.flatNumber.trim();
-  const flatName = input.flatName.trim();
-  if (!flatNumber) {
-    throw new Error('Flat number or identifier is required.');
+  const residentName = input.residentName.trim();
+  const flatNumber = (input.flatNumber || '').trim();
+  if (!residentName) {
+    throw new Error('Resident name is required.');
   }
 
   if (isWorkerPinMode) {
     const res = await callWorkerApi<{ id: string }>('/adminMutate', {
-      action: 'ADD_FLAT',
+      action: 'ADD_RESIDENT',
       buildingId,
-      payload: { flatNumber, flatName },
+      payload: { residentName, flatNumber },
     });
     return res.id;
   }
 
   const firestore = requireDb();
-  const flatRef = doc(collection(firestore, 'buildings', buildingId, 'flats'));
+  const resRef = doc(collection(firestore, 'buildings', buildingId, 'residents'));
   const timestamp = nowIso();
-  const flatDoc: Flat = {
-    id: flatRef.id,
+  const residentDoc: Resident = {
+    id: resRef.id,
+    residentName,
     flatNumber,
-    flatName,
     active: true,
     customValues: {},
     createdAt: timestamp,
@@ -386,100 +409,115 @@ export async function addFlat(
   };
 
   const batch = writeBatch(firestore);
-  batch.set(flatRef, flatDoc);
+  batch.set(resRef, residentDoc);
   addAuditToBatch(batch, buildingId, actor, {
-    action: 'ADD_FLAT',
-    entityType: 'flat',
-    entityId: flatRef.id,
-    summary: `Added flat ${flatNumber}`,
+    action: 'ADD_RESIDENT',
+    entityType: 'resident',
+    entityId: resRef.id,
+    summary: `Added resident ${residentName}`,
     before: null,
-    after: { ...flatDoc },
+    after: { ...residentDoc },
   });
   await batch.commit();
-  return flatRef.id;
+  return resRef.id;
 }
 
-export async function updateFlat(
+export async function updateResident(
   buildingId: string,
-  flatId: string,
-  updates: Partial<Pick<Flat, 'flatNumber' | 'flatName' | 'active' | 'customValues'>>,
+  residentId: string,
+  updates: Partial<Pick<Resident, 'residentName' | 'flatNumber' | 'active' | 'customValues'>>,
   actor: ActorInfo,
-  previous: Flat
+  previous: Resident
 ): Promise<void> {
-  if (updates.flatNumber !== undefined && !updates.flatNumber.trim()) {
-    throw new Error('Flat number cannot be empty.');
+  if (updates.residentName !== undefined && !updates.residentName.trim()) {
+    throw new Error('Resident name cannot be empty.');
   }
 
   if (isWorkerPinMode) {
     await callWorkerApi('/adminMutate', {
-      action: 'UPDATE_FLAT',
+      action: 'UPDATE_RESIDENT',
       buildingId,
-      payload: { flatId, updates },
+      payload: { residentId, updates },
     });
     return;
   }
 
   const firestore = requireDb();
-  const flatRef = doc(firestore, 'buildings', buildingId, 'flats', flatId);
-  const nextDoc: Flat = {
+  const resRef = doc(firestore, 'buildings', buildingId, 'residents', residentId);
+  const nextDoc: Resident = {
     ...previous,
     ...updates,
-    flatNumber: (updates.flatNumber ?? previous.flatNumber).trim(),
-    flatName: (updates.flatName ?? previous.flatName).trim(),
+    residentName: (updates.residentName ?? previous.residentName).trim(),
+    flatNumber: (updates.flatNumber ?? previous.flatNumber ?? '').trim(),
     updatedAt: nowIso(),
   };
 
   const batch = writeBatch(firestore);
-  batch.set(flatRef, nextDoc);
+  batch.set(resRef, nextDoc);
   addAuditToBatch(batch, buildingId, actor, {
-    action: updates.active === false ? 'DEACTIVATE_FLAT' : 'UPDATE_FLAT',
-    entityType: 'flat',
-    entityId: flatId,
-    summary: `Updated flat ${nextDoc.flatNumber}`,
+    action: updates.active === false ? 'DEACTIVATE_RESIDENT' : 'UPDATE_RESIDENT',
+    entityType: 'resident',
+    entityId: residentId,
+    summary: `Updated resident ${nextDoc.residentName}`,
     before: { ...previous },
     after: { ...nextDoc },
   });
   await batch.commit();
 }
 
-export async function deleteFlat(
+export async function deleteResident(
   buildingId: string,
-  flatId: string,
+  residentId: string,
   actor: ActorInfo,
-  previous: Flat
+  previous: Resident
 ): Promise<void> {
   if (isWorkerPinMode) {
     await callWorkerApi('/adminMutate', {
-      action: 'DELETE_FLAT',
+      action: 'DELETE_RESIDENT',
       buildingId,
-      payload: { flatId },
+      payload: { residentId },
     });
     return;
   }
 
   const firestore = requireDb();
-  const flatRef = doc(firestore, 'buildings', buildingId, 'flats', flatId);
+  const resRef = doc(firestore, 'buildings', buildingId, 'residents', residentId);
   const batch = writeBatch(firestore);
-  batch.delete(flatRef);
+  batch.delete(resRef);
   addAuditToBatch(batch, buildingId, actor, {
-    action: 'DELETE_FLAT',
-    entityType: 'flat',
-    entityId: flatId,
-    summary: `Deleted flat ${previous.flatNumber}`,
+    action: 'DELETE_RESIDENT',
+    entityType: 'resident',
+    entityId: residentId,
+    summary: `Deleted resident ${previous.residentName}`,
     before: { ...previous },
     after: null,
   });
   await batch.commit();
 }
 
+export async function migrateLegacyFlatToResident(
+  buildingId: string,
+  flatId: string,
+  residentId: string
+): Promise<{ migratedDues: number; migratedPayments: number }> {
+  if (isWorkerPinMode) {
+    return callWorkerApi<{ migratedDues: number; migratedPayments: number }>('/adminMutate', {
+      action: 'MIGRATE_LEGACY_FLAT',
+      buildingId,
+      payload: { flatId, residentId },
+    });
+  }
+  throw new Error('Legacy migration requires Worker Admin API.');
+}
+
 export async function ensureMonthlyDuesForPeriod(
   buildingId: string,
   year: number,
   month: number,
-  activeFlats: Flat[],
+  activeResidents: Resident[],
   defaultDueAmountPaise: number
 ): Promise<number> {
-  if (activeFlats.length === 0) return 0;
+  if (activeResidents.length === 0) return 0;
 
   if (isWorkerPinMode) {
     const res = await callWorkerApi<{ createdCount: number }>('/adminMutate', {
@@ -494,24 +532,24 @@ export async function ensureMonthlyDuesForPeriod(
   let createdCount = 0;
 
   await runTransaction(firestore, async (tx) => {
-    const refsAndFlats = activeFlats.map((flat) => {
-      const dueId = buildMonthlyDueId(year, month, flat.id);
+    const refsAndResidents = activeResidents.map((resident) => {
+      const dueId = buildMonthlyDueId(year, month, resident.id);
       return {
-        flat,
+        resident,
         dueId,
         ref: doc(firestore, 'buildings', buildingId, 'monthlyDues', dueId),
       };
     });
 
-    const snaps = await Promise.all(refsAndFlats.map((item) => tx.get(item.ref)));
+    const snaps = await Promise.all(refsAndResidents.map((item) => tx.get(item.ref)));
     const timestamp = nowIso();
 
     snaps.forEach((snap, idx) => {
       if (!snap.exists()) {
-        const { flat, dueId, ref } = refsAndFlats[idx];
+        const { resident, dueId, ref } = refsAndResidents[idx];
         const dueDoc: MonthlyDue = {
           id: dueId,
-          flatId: flat.id,
+          residentId: resident.id,
           year,
           month,
           dueAmountPaise: Math.max(0, defaultDueAmountPaise),
@@ -532,7 +570,7 @@ export async function ensureMonthlyDuesForPeriod(
 export async function updateMonthlyDueAmount(
   buildingId: string,
   params: {
-    flatId: string;
+    residentId: string;
     year: number;
     month: number;
     dueAmountPaise: number;
@@ -553,7 +591,7 @@ export async function updateMonthlyDueAmount(
   }
 
   const firestore = requireDb();
-  const dueId = buildMonthlyDueId(params.year, params.month, params.flatId);
+  const dueId = buildMonthlyDueId(params.year, params.month, params.residentId);
   const dueRef = doc(firestore, 'buildings', buildingId, 'monthlyDues', dueId);
 
   await runTransaction(firestore, async (tx) => {
@@ -562,7 +600,7 @@ export async function updateMonthlyDueAmount(
     const prev = snap.exists() ? (snap.data() as MonthlyDue) : null;
     const nextDoc: MonthlyDue = {
       id: dueId,
-      flatId: params.flatId,
+      residentId: params.residentId,
       year: params.year,
       month: params.month,
       dueAmountPaise: params.dueAmountPaise,
@@ -624,7 +662,7 @@ export async function deleteMonthlyDue(
 export async function recordMaintenancePayment(
   buildingId: string,
   input: {
-    flatId: string;
+    residentId: string;
     year: number;
     month: number;
     amountPaise: number;
@@ -658,7 +696,7 @@ export async function recordMaintenancePayment(
     return dupSnap.docs[0].id;
   }
 
-  const dueId = buildMonthlyDueId(input.year, input.month, input.flatId);
+  const dueId = buildMonthlyDueId(input.year, input.month, input.residentId);
   const dueRef = doc(firestore, 'buildings', buildingId, 'monthlyDues', dueId);
   const paymentRef = doc(collection(firestore, 'buildings', buildingId, 'payments'));
 
@@ -669,7 +707,7 @@ export async function recordMaintenancePayment(
 
     const nextDue: MonthlyDue = {
       id: dueId,
-      flatId: input.flatId,
+      residentId: input.residentId,
       year: input.year,
       month: input.month,
       dueAmountPaise: existingDue?.dueAmountPaise ?? Math.max(0, input.defaultDueAmountPaise),
@@ -682,7 +720,7 @@ export async function recordMaintenancePayment(
     const paymentDoc: PaymentRecord = {
       id: paymentRef.id,
       dueId,
-      flatId: input.flatId,
+      residentId: input.residentId,
       year: input.year,
       month: input.month,
       amountPaise: input.amountPaise,
@@ -769,7 +807,8 @@ export async function reverseOrCorrectPayment(
       const replacement: PaymentRecord = {
         id: replacementRef.id,
         dueId: orig.dueId,
-        flatId: orig.flatId,
+        ...(orig.residentId ? { residentId: orig.residentId } : {}),
+        ...(orig.flatId ? { flatId: orig.flatId } : {}),
         year: orig.year,
         month: orig.month,
         amountPaise: options.correctedAmountPaise,

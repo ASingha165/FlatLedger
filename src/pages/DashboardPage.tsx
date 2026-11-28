@@ -6,7 +6,7 @@ import { formatCurrency, formatDateDisplay } from '../utils/format';
 import { MONTH_NAMES, t } from '../utils/i18n';
 
 export const DashboardPage: React.FC = () => {
-  const { settings, flats, dues, payments, expenses, dataLoading, lang } = useLedger();
+  const { settings, residents, dues, payments, expenses, dataLoading, lang } = useLedger();
   const dict = t(lang);
 
   const currentYear = new Date().getFullYear();
@@ -34,13 +34,13 @@ export const DashboardPage: React.FC = () => {
     [settings.openingBalancePaise, dues, payments, expenses, selectedYear, selectedMonth]
   );
 
-  const flatLookup = useMemo(() => {
+  const residentLookup = useMemo(() => {
     const map = new Map<string, string>();
-    for (const f of flats) {
-      map.set(f.id, f.flatName ? `${f.flatNumber} — ${f.flatName}` : f.flatNumber);
+    for (const r of residents) {
+      map.set(r.id, r.flatNumber ? `${r.residentName} (${r.flatNumber})` : r.residentName);
     }
     return map;
-  }, [flats]);
+  }, [residents]);
 
   const recentTransactions = useMemo(() => {
     const items: Array<{
@@ -56,10 +56,11 @@ export const DashboardPage: React.FC = () => {
       if (p.status === 'reversed') continue;
       if (p.year !== selectedYear) continue;
       if (selectedMonth !== 'all' && p.month !== selectedMonth) continue;
+      const entityId = p.residentId || p.flatId || '';
       items.push({
         id: `pay-${p.id}`,
         kind: 'payment',
-        title: flatLookup.get(p.flatId) || 'Flat Maintenance',
+        title: residentLookup.get(entityId) || 'Resident Maintenance',
         subtitle: p.remarks || `${MONTH_NAMES[lang][p.month]} ${p.year}`,
         date: p.paymentDate,
         amountPaise: p.amountPaise,
@@ -91,7 +92,7 @@ export const DashboardPage: React.FC = () => {
           item.subtitle.toLowerCase().includes(q)
       )
       .slice(0, 20);
-  }, [payments, expenses, selectedYear, selectedMonth, flatLookup, lang, searchTerm]);
+  }, [payments, expenses, selectedYear, selectedMonth, residentLookup, lang, searchTerm]);
 
   return (
     <div className="flex flex-col gap-gutter-xl">

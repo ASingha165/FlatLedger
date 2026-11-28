@@ -51,9 +51,9 @@ export function validatePaiseAmount(
 /**
  * Deterministic MonthlyDue document ID to prevent duplicate monthly dues.
  */
-export function buildMonthlyDueId(year: number, month: number, flatId: string): string {
+export function buildMonthlyDueId(year: number, month: number, residentId: string): string {
   const mm = String(month + 1).padStart(2, '0');
-  return `${year}-${mm}_${flatId}`;
+  return `${year}-${mm}_${residentId}`;
 }
 
 /**

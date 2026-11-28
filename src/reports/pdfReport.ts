@@ -3,23 +3,24 @@ import autoTable from 'jspdf-autotable';
 import {
   allocatePaymentsByDue,
   buildMonthlyDueId,
+  calculateOutstandingForDue,
   calculatePaymentStatus,
   calculatePeriodSummary,
 } from '../accounting/engine';
 import type {
   BuildingSettings,
   ExpenseRecord,
-  Flat,
   LanguageCode,
   MonthlyDue,
   PaymentRecord,
+  Resident,
 } from '../types';
 import { formatPlainAmount } from '../utils/format';
 import { MONTH_NAMES, t, translateStatus } from '../utils/i18n';
 
 export interface MonthlyReportInput {
   settings: BuildingSettings;
-  flats: Flat[];
+  residents: Resident[];
   dues: MonthlyDue[];
   payments: PaymentRecord[];
   expenses: ExpenseRecord[];
@@ -33,7 +34,7 @@ export interface MonthlyReportInput {
 export function generateMonthlyPdf(input: MonthlyReportInput): jsPDF {
   const {
     settings,
-    flats,
+    residents,
     dues,
     payments,
     expenses,
@@ -58,20 +59,14 @@ export function generateMonthlyPdf(input: MonthlyReportInput): jsPDF {
     selectedMonth: month,
   });
 
-  // Header
   doc.setFontSize(18);
   doc.setTextColor(0, 40, 142);
   doc.text(heading, 14, 18);
 
   doc.setFontSize(12);
   doc.setTextColor(26, 27, 34);
-  doc.text(
-    `${dict.recordsTitle}: ${monthLabel} ${year}`,
-    14,
-    26
-  );
+  doc.text(`${dict.recordsTitle}: ${monthLabel} ${year}`, 14, 26);
 
-  // Visible columns ordered
   const visibleColumns = [...settings.columns]
     .filter((c) => c.visible)
     .sort((a, b) => a.order - b.order);
@@ -93,24 +88,28 @@ export function generateMonthlyPdf(input: MonthlyReportInput): jsPDF {
 
   let totalDuePaise = 0;
   let totalPaidPaise = 0;
+  let totalOutstandingPaise = 0;
 
-  for (const flat of flats) {
-    const dueId = buildMonthlyDueId(year, month, flat.id);
+  for (const resident of residents) {
+    const dueId = buildMonthlyDueId(year, month, resident.id);
     const due = dueMap.get(dueId);
-    // Include inactive flats only if they have a historical due/payment in this period
-    if (!flat.active && !due) continue;
+    if (!resident.active && !due) continue;
 
     const duePaise = due?.dueAmountPaise ?? 0;
     const paidPaise = allocatedByDue[dueId] ?? due?.paidAmountPaise ?? 0;
+    const outstandingPaise = calculateOutstandingForDue(duePaise, paidPaise);
     const status = calculatePaymentStatus(duePaise, paidPaise);
     const statusSymbol = status === 'PAID' ? '✓' : status === 'PARTIAL' ? '~' : '✗';
 
     totalDuePaise += duePaise;
     totalPaidPaise += paidPaise;
+    totalOutstandingPaise += outstandingPaise;
 
     const row = visibleColumns.map((col) => {
-      if (col.kind === 'flat') {
-        return flat.flatName ? `${flat.flatNumber} (${flat.flatName})` : flat.flatNumber;
+      if (col.kind === 'resident' || col.kind === 'flat') {
+        return resident.flatNumber
+          ? `${resident.residentName} (${resident.flatNumber})`
+          : resident.residentName;
       }
       if (col.kind === 'due') {
         return `Rs. ${formatPlainAmount(duePaise)}`;
@@ -118,25 +117,26 @@ export function generateMonthlyPdf(input: MonthlyReportInput): jsPDF {
       if (col.kind === 'paid') {
         return `Rs. ${formatPlainAmount(paidPaise)}`;
       }
+      if (col.kind === 'outstanding') {
+        return `Rs. ${formatPlainAmount(outstandingPaise)}`;
+      }
       if (col.kind === 'status') {
         return `${statusSymbol} ${translateStatus(status, lang)}`;
       }
-      return due?.customValues?.[col.id] ?? flat.customValues?.[col.id] ?? '';
+      return due?.customValues?.[col.id] ?? resident.customValues?.[col.id] ?? '';
     });
 
     body.push(row);
   }
 
   if (body.length === 0) {
-    body.push(
-      visibleColumns.map((_, idx) => (idx === 0 ? dict.noFlatsYet : ''))
-    );
+    body.push(visibleColumns.map((_, idx) => (idx === 0 ? dict.noFlatsYet : '')));
   } else {
-    // Totals row
     const totalsRow = visibleColumns.map((col, idx) => {
       if (idx === 0) return 'Total';
       if (col.kind === 'due') return `Rs. ${formatPlainAmount(totalDuePaise)}`;
       if (col.kind === 'paid') return `Rs. ${formatPlainAmount(totalPaidPaise)}`;
+      if (col.kind === 'outstanding') return `Rs. ${formatPlainAmount(totalOutstandingPaise)}`;
       return '';
     });
     body.push(totalsRow);

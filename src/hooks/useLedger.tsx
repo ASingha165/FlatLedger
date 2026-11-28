@@ -30,6 +30,7 @@ import type {
   LanguageCode,
   MonthlyDue,
   PaymentRecord,
+  Resident,
   SaveState,
   UserRole,
 } from '../types';
@@ -52,7 +53,8 @@ interface LedgerContextValue {
   lang: LanguageCode;
   setLang: (lang: LanguageCode) => void;
   settings: BuildingSettings;
-  flats: Flat[];
+  residents: Resident[];
+  legacyFlats: Flat[];
   dues: MonthlyDue[];
   payments: PaymentRecord[];
   expenses: ExpenseRecord[];
@@ -84,7 +86,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [langOverride, setLangOverride] = useState<LanguageCode | null>(null);
 
   const [settings, setSettings] = useState<BuildingSettings>(DEFAULT_SETTINGS);
-  const [flats, setFlats] = useState<Flat[]>([]);
+  const [residents, setResidents] = useState<Resident[]>([]);
+  const [legacyFlats, setLegacyFlats] = useState<Flat[]>([]);
   const [dues, setDues] = useState<MonthlyDue[]>([]);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([]);
@@ -146,7 +149,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setSettings(s);
           setDataLoading(false);
         },
-        onFlats: setFlats,
+        onResidents: setResidents,
+        onLegacyFlats: setLegacyFlats,
         onDues: setDues,
         onPayments: setPayments,
         onExpenses: setExpenses,
@@ -281,7 +285,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       lang,
       setLang: setLangOverride,
       settings,
-      flats,
+      residents,
+      legacyFlats,
       dues,
       payments,
       expenses,
@@ -310,7 +315,8 @@ export const LedgerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setSaveFeedback,
     lang,
     settings,
-    flats,
+    residents,
+    legacyFlats,
     dues,
     payments,
     expenses,

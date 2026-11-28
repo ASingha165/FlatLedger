@@ -76,7 +76,7 @@ describeWithEmulator('Firestore Security Rules (Public Read + Admin Auth Writes)
   it('allows public visitors to read approved collections without login, while blocking public writes and auditLogs', async () => {
     const anonDb = testEnv.unauthenticatedContext().firestore();
     await assertSucceeds(getDoc(doc(anonDb, `buildings/${buildingId}/settings/general`)));
-    await assertSucceeds(getDocs(collection(anonDb, `buildings/${buildingId}/flats`)));
+    await assertSucceeds(getDocs(collection(anonDb, `buildings/${buildingId}/residents`)));
     await assertFails(getDoc(doc(anonDb, `buildings/${buildingId}/auditLogs/a1`)));
     await assertFails(
       setDoc(doc(anonDb, `buildings/${buildingId}/flats/f2`), {

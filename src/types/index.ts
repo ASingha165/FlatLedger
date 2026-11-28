@@ -4,7 +4,14 @@ export type PaymentStatus = 'PAID' | 'PARTIAL' | 'UNPAID';
 export type ExpenseCategory = 'Electricity Bill';
 export type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
-export type ColumnKind = 'flat' | 'due' | 'paid' | 'status' | 'custom';
+export type ColumnKind =
+  | 'resident'
+  | 'flat'
+  | 'due'
+  | 'paid'
+  | 'outstanding'
+  | 'status'
+  | 'custom';
 
 export interface TableColumnConfig {
   id: string;
@@ -29,6 +36,17 @@ export interface BuildingSettings {
   updatedBy?: string;
 }
 
+export interface Resident {
+  id: string;
+  residentName: string;
+  flatNumber?: string;
+  active: boolean;
+  customValues?: Record<string, string>;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Legacy flat entity preserved only for explicit migration of historical records. */
 export interface Flat {
   id: string;
   flatNumber: string;
@@ -41,7 +59,8 @@ export interface Flat {
 
 export interface MonthlyDue {
   id: string;
-  flatId: string;
+  residentId?: string;
+  flatId?: string;
   year: number;
   month: number; // 0 = January, 11 = December
   dueAmountPaise: number;
@@ -54,7 +73,8 @@ export interface MonthlyDue {
 export interface PaymentRecord {
   id: string;
   dueId: string;
-  flatId: string;
+  residentId?: string;
+  flatId?: string;
   year: number; // Allocated billing year
   month: number; // Allocated billing month (0..11)
   amountPaise: number;
@@ -87,7 +107,7 @@ export interface ExpenseRecord {
 export interface AuditLog {
   id: string;
   action: string;
-  entityType: 'settings' | 'flat' | 'due' | 'payment' | 'expense' | 'member';
+  entityType: 'settings' | 'resident' | 'flat' | 'due' | 'payment' | 'expense' | 'member';
   entityId: string;
   summary: string;
   before?: Record<string, unknown> | null;

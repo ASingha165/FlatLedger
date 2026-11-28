@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx';
 import {
   allocatePaymentsByDue,
   buildMonthlyDueId,
+  calculateOutstandingForDue,
   calculatePaymentStatus,
   calculatePeriodSummary,
   paiseToRupees,
@@ -12,7 +13,7 @@ import { MONTH_NAMES, t, translateStatus } from '../utils/i18n';
 export function generateMonthlyExcel(input: MonthlyReportInput): XLSX.WorkBook {
   const {
     settings,
-    flats,
+    residents,
     dues,
     payments,
     expenses,
@@ -61,22 +62,27 @@ export function generateMonthlyExcel(input: MonthlyReportInput): XLSX.WorkBook {
 
   let totalDuePaise = 0;
   let totalPaidPaise = 0;
+  let totalOutstandingPaise = 0;
 
-  for (const flat of flats) {
-    const dueId = buildMonthlyDueId(year, month, flat.id);
+  for (const resident of residents) {
+    const dueId = buildMonthlyDueId(year, month, resident.id);
     const due = dueMap.get(dueId);
-    if (!flat.active && !due) continue;
+    if (!resident.active && !due) continue;
 
     const duePaise = due?.dueAmountPaise ?? 0;
     const paidPaise = allocatedByDue[dueId] ?? due?.paidAmountPaise ?? 0;
+    const outstandingPaise = calculateOutstandingForDue(duePaise, paidPaise);
     const status = calculatePaymentStatus(duePaise, paidPaise);
 
     totalDuePaise += duePaise;
     totalPaidPaise += paidPaise;
+    totalOutstandingPaise += outstandingPaise;
 
     const row = visibleColumns.map((col): string | number => {
-      if (col.kind === 'flat') {
-        return flat.flatName ? `${flat.flatNumber} (${flat.flatName})` : flat.flatNumber;
+      if (col.kind === 'resident' || col.kind === 'flat') {
+        return resident.flatNumber
+          ? `${resident.residentName} (${resident.flatNumber})`
+          : resident.residentName;
       }
       if (col.kind === 'due') {
         return paiseToRupees(duePaise);
@@ -84,10 +90,13 @@ export function generateMonthlyExcel(input: MonthlyReportInput): XLSX.WorkBook {
       if (col.kind === 'paid') {
         return paiseToRupees(paidPaise);
       }
+      if (col.kind === 'outstanding') {
+        return paiseToRupees(outstandingPaise);
+      }
       if (col.kind === 'status') {
         return translateStatus(status, lang);
       }
-      return due?.customValues?.[col.id] ?? flat.customValues?.[col.id] ?? '';
+      return due?.customValues?.[col.id] ?? resident.customValues?.[col.id] ?? '';
     });
 
     rows.push(row);
@@ -98,6 +107,7 @@ export function generateMonthlyExcel(input: MonthlyReportInput): XLSX.WorkBook {
       if (idx === 0) return 'Total';
       if (col.kind === 'due') return paiseToRupees(totalDuePaise);
       if (col.kind === 'paid') return paiseToRupees(totalPaidPaise);
+      if (col.kind === 'outstanding') return paiseToRupees(totalOutstandingPaise);
       return '';
     })
   );

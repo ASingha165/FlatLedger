@@ -8,8 +8,14 @@ import {
 } from '../accounting/engine';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useLedger } from '../hooks/useLedger';
-import { addFlat, deleteFlat, saveSettings, updateFlat } from '../services/ledgerService';
-import type { BuildingSettings, Flat, TableColumnConfig } from '../types';
+import {
+  addResident,
+  deleteResident,
+  migrateLegacyFlatToResident,
+  saveSettings,
+  updateResident,
+} from '../services/ledgerService';
+import type { BuildingSettings, Resident, TableColumnConfig } from '../types';
 import { t } from '../utils/i18n';
 
 export const SettingsPage: React.FC = () => {
@@ -18,7 +24,8 @@ export const SettingsPage: React.FC = () => {
     user,
     isAdmin,
     settings,
-    flats,
+    residents,
+    legacyFlats,
     lang,
     setLang,
     setSaveFeedback,
@@ -34,14 +41,15 @@ export const SettingsPage: React.FC = () => {
     String(paiseToRupees(settings.defaultMonthlyDuePaise))
   );
   const [newColLabel, setNewColLabel] = useState('');
+  const [newResidentName, setNewResidentName] = useState('');
   const [newFlatNumber, setNewFlatNumber] = useState('');
-  const [newFlatName, setNewFlatName] = useState('');
-  const [editingFlat, setEditingFlat] = useState<Flat | null>(null);
+  const [editingResident, setEditingResident] = useState<Resident | null>(null);
+  const [editResidentName, setEditResidentName] = useState('');
   const [editFlatNumber, setEditFlatNumber] = useState('');
-  const [editFlatName, setEditFlatName] = useState('');
-  const [confirmDeactivateFlat, setConfirmDeactivateFlat] = useState<Flat | null>(null);
-  const [confirmDeleteFlat, setConfirmDeleteFlat] = useState<Flat | null>(null);
+  const [confirmDeactivateResident, setConfirmDeactivateResident] = useState<Resident | null>(null);
+  const [confirmDeleteResident, setConfirmDeleteResident] = useState<Resident | null>(null);
   const [confirmRemoveCol, setConfirmRemoveCol] = useState<TableColumnConfig | null>(null);
+  const [migrationMap, setMigrationMap] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -146,23 +154,23 @@ export const SettingsPage: React.FC = () => {
     await persistSettings({ ...settings, columns: updated }, 'Column renamed');
   };
 
-  const handleAddFlat = async (e: React.FormEvent) => {
+  const handleAddResident = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !isAdmin || !newFlatNumber.trim()) return;
+    if (!user || !isAdmin || !newResidentName.trim()) return;
     setErrorMsg(null);
     try {
       setSubmitting(true);
       setSaveFeedback('saving', dict.saving);
-      await addFlat(
+      await addResident(
         buildingId,
-        { flatNumber: newFlatNumber, flatName: newFlatName },
+        { residentName: newResidentName, flatNumber: newFlatNumber },
         { uid: user.uid, email: user.email || '' }
       );
-      setSaveFeedback('saved', 'Flat added');
+      setSaveFeedback('saved', 'Resident added');
+      setNewResidentName('');
       setNewFlatNumber('');
-      setNewFlatName('');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to add flat.';
+      const msg = err instanceof Error ? err.message : 'Failed to add resident.';
       setErrorMsg(msg);
       setSaveFeedback('failed', msg);
     } finally {
@@ -170,23 +178,44 @@ export const SettingsPage: React.FC = () => {
     }
   };
 
-  const handleRenameFlat = async (e: React.FormEvent) => {
+  const handleEditResident = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !isAdmin || !editingFlat) return;
+    if (!user || !isAdmin || !editingResident) return;
     try {
       setSubmitting(true);
       setSaveFeedback('saving', dict.saving);
-      await updateFlat(
+      await updateResident(
         buildingId,
-        editingFlat.id,
-        { flatNumber: editFlatNumber, flatName: editFlatName },
+        editingResident.id,
+        { residentName: editResidentName, flatNumber: editFlatNumber },
         { uid: user.uid, email: user.email || '' },
-        editingFlat
+        editingResident
       );
-      setSaveFeedback('saved', 'Flat updated');
-      setEditingFlat(null);
+      setSaveFeedback('saved', 'Resident updated');
+      setEditingResident(null);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to update flat.');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to update resident.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMigrateLegacyFlat = async (flatId: string) => {
+    const targetResidentId = migrationMap[flatId];
+    if (!targetResidentId) return;
+    setErrorMsg(null);
+    try {
+      setSubmitting(true);
+      setSaveFeedback('saving', dict.saving);
+      const res = await migrateLegacyFlatToResident(buildingId, flatId, targetResidentId);
+      setSaveFeedback(
+        'saved',
+        `Migrated ${res.migratedDues} dues and ${res.migratedPayments} payments`
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Migration failed.';
+      setErrorMsg(msg);
+      setSaveFeedback('failed', msg);
     } finally {
       setSubmitting(false);
     }
@@ -318,7 +347,7 @@ export const SettingsPage: React.FC = () => {
         </form>
       </section>
 
-      {/* 2. Custom Columns & Flat Management */}
+      {/* 2. Custom Columns & Resident Management */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
         <section className="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
           <div>
@@ -424,21 +453,21 @@ export const SettingsPage: React.FC = () => {
           </div>
 
           {isAdmin && (
-            <form onSubmit={handleAddFlat} className="flex flex-col gap-gutter-sm">
+            <form onSubmit={handleAddResident} className="flex flex-col gap-gutter-sm">
               <div className="flex flex-col sm:flex-row gap-gutter-sm">
                 <input
                   type="text"
                   required
-                  value={newFlatNumber}
-                  onChange={(e) => setNewFlatNumber(e.target.value)}
-                  placeholder="Flat number"
+                  value={newResidentName}
+                  onChange={(e) => setNewResidentName(e.target.value)}
+                  placeholder="Resident name"
                   className="min-h-12 flex-1 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg"
                 />
                 <input
                   type="text"
-                  value={newFlatName}
-                  onChange={(e) => setNewFlatName(e.target.value)}
-                  placeholder="Label (optional)"
+                  value={newFlatNumber}
+                  onChange={(e) => setNewFlatNumber(e.target.value)}
+                  placeholder="Flat number (optional)"
                   className="min-h-12 flex-1 rounded border border-light-outline px-gutter-md py-gutter-sm font-body text-body-lg"
                 />
               </div>
@@ -448,7 +477,7 @@ export const SettingsPage: React.FC = () => {
                 className="inline-flex items-center justify-center gap-gutter-xs min-h-12 px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-body text-label-lg"
               >
                 <span className="material-symbols-outlined text-title-md" aria-hidden="true">
-                  add_home
+                  person_add
                 </span>
                 <span>{dict.addFlat}</span>
               </button>
@@ -456,23 +485,23 @@ export const SettingsPage: React.FC = () => {
           )}
 
           <div className="flex flex-col gap-gutter-sm">
-            {flats.length === 0 ? (
+            {residents.length === 0 ? (
               <p className="font-body text-body-md text-light-on-surface-variant">
                 {dict.noFlatsYet}
               </p>
             ) : (
-              flats.map((flat) => (
+              residents.map((resident) => (
                 <div
-                  key={flat.id}
+                  key={resident.id}
                   className="rounded border border-light-outline-variant p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm"
                 >
                   <div>
                     <p className="font-body text-body-lg font-bold">
-                      {flat.flatNumber}
-                      {flat.flatName ? ` — ${flat.flatName}` : ''}
+                      {resident.residentName}
+                      {resident.flatNumber ? ` (${resident.flatNumber})` : ''}
                     </p>
                     <p className="font-body text-label-sm text-light-on-surface-variant">
-                      {flat.active ? 'Active' : 'Inactive (historical records preserved)'}
+                      {resident.active ? 'Active' : 'Inactive (historical records preserved)'}
                     </p>
                   </div>
                   {isAdmin && (
@@ -480,36 +509,36 @@ export const SettingsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          setEditingFlat(flat);
-                          setEditFlatNumber(flat.flatNumber);
-                          setEditFlatName(flat.flatName);
+                          setEditingResident(resident);
+                          setEditResidentName(resident.residentName);
+                          setEditFlatNumber(resident.flatNumber || '');
                         }}
                         className="min-h-10 px-gutter-sm rounded border border-light-outline-variant font-body text-label-md text-light-primary"
                       >
-                        Rename
+                        Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          if (flat.active) {
-                            setConfirmDeactivateFlat(flat);
+                          if (resident.active) {
+                            setConfirmDeactivateResident(resident);
                           } else if (user) {
-                            void updateFlat(
+                            void updateResident(
                               buildingId,
-                              flat.id,
+                              resident.id,
                               { active: true },
                               { uid: user.uid, email: user.email || '' },
-                              flat
+                              resident
                             );
                           }
                         }}
                         className="min-h-10 px-gutter-sm rounded border border-light-outline-variant font-body text-label-md"
                       >
-                        {flat.active ? 'Deactivate' : 'Reactivate'}
+                        {resident.active ? 'Deactivate' : 'Reactivate'}
                       </button>
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteFlat(flat)}
+                        onClick={() => setConfirmDeleteResident(resident)}
                         className="min-h-10 px-gutter-sm rounded border border-light-error text-light-error font-body text-label-md"
                       >
                         Delete
@@ -522,6 +551,56 @@ export const SettingsPage: React.FC = () => {
           </div>
         </section>
       </div>
+
+      {/* Explicit Legacy Flat Migration (shown only if legacy flats exist) */}
+      {isAdmin && legacyFlats.length > 0 && (
+        <section className="rounded-md border border-warning bg-warning-container/30 p-gutter-lg flex flex-col gap-gutter-md">
+          <h2 className="font-headline text-headline-md text-light-on-surface">
+            Legacy Flat Record Migration
+          </h2>
+          <p className="font-body text-body-md text-light-on-surface-variant">
+            Explicitly assign any legacy flat-based dues and payments to an existing resident record. Flat names are never automatically converted.
+          </p>
+          <div className="flex flex-col gap-gutter-sm">
+            {legacyFlats.map((f) => (
+              <div
+                key={f.id}
+                className="rounded border border-light-outline-variant bg-light-surface p-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm"
+              >
+                <span className="font-body text-body-lg font-bold">
+                  Legacy Flat: {f.flatNumber}
+                  {f.flatName ? ` (${f.flatName})` : ''}
+                </span>
+                <div className="flex flex-wrap items-center gap-gutter-sm">
+                  <select
+                    value={migrationMap[f.id] || ''}
+                    onChange={(e) =>
+                      setMigrationMap((prev) => ({ ...prev, [f.id]: e.target.value }))
+                    }
+                    className="min-h-10 rounded border border-light-outline px-gutter-sm font-body text-body-md"
+                  >
+                    <option value="">Select target resident…</option>
+                    {residents.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.residentName}
+                        {r.flatNumber ? ` (${r.flatNumber})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={!migrationMap[f.id] || submitting}
+                    onClick={() => void handleMigrateLegacyFlat(f.id)}
+                    className="min-h-10 px-gutter-md rounded bg-light-primary text-light-on-primary font-body text-label-md disabled:opacity-50"
+                  >
+                    Migrate Records
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 3. Language & Resident Permissions */}
       <section className="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg">
@@ -623,38 +702,38 @@ export const SettingsPage: React.FC = () => {
         </div>
       </section>
 
-      {editingFlat && (
+      {editingResident && (
         <div
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-gutter-md"
         >
           <div className="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl flex flex-col gap-gutter-md">
-            <h2 className="font-headline text-headline-md">Rename Flat</h2>
-            <form onSubmit={handleRenameFlat} className="flex flex-col gap-gutter-md">
+            <h2 className="font-headline text-headline-md">Edit Resident</h2>
+            <form onSubmit={handleEditResident} className="flex flex-col gap-gutter-md">
               <label className="flex flex-col gap-1">
-                <span className="font-body text-label-lg">Flat Number</span>
+                <span className="font-body text-label-lg">Resident Name</span>
                 <input
                   type="text"
                   required
-                  value={editFlatNumber}
-                  onChange={(e) => setEditFlatNumber(e.target.value)}
+                  value={editResidentName}
+                  onChange={(e) => setEditResidentName(e.target.value)}
                   className="min-h-12 rounded border border-light-outline px-gutter-md font-body text-body-lg"
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-body text-label-lg">Label</span>
+                <span className="font-body text-label-lg">Flat Number (Optional)</span>
                 <input
                   type="text"
-                  value={editFlatName}
-                  onChange={(e) => setEditFlatName(e.target.value)}
+                  value={editFlatNumber}
+                  onChange={(e) => setEditFlatNumber(e.target.value)}
                   className="min-h-12 rounded border border-light-outline px-gutter-md font-body text-body-lg"
                 />
               </label>
               <div className="flex justify-end gap-gutter-sm">
                 <button
                   type="button"
-                  onClick={() => setEditingFlat(null)}
+                  onClick={() => setEditingResident(null)}
                   className="min-h-12 px-gutter-lg rounded border border-light-outline-variant font-body text-label-lg"
                 >
                   Cancel
@@ -672,52 +751,52 @@ export const SettingsPage: React.FC = () => {
       )}
 
       <ConfirmDialog
-        open={Boolean(confirmDeactivateFlat)}
-        title="Deactivate Flat"
+        open={Boolean(confirmDeactivateResident)}
+        title="Deactivate Resident"
         message={
-          confirmDeactivateFlat
-            ? `Deactivate flat "${confirmDeactivateFlat.flatNumber}"? Historical dues and payments will be preserved, and it will no longer appear for future months.`
+          confirmDeactivateResident
+            ? `Deactivate "${confirmDeactivateResident.residentName}"? Historical dues and payments will be preserved, and they will no longer appear for future months.`
             : ''
         }
         confirmLabel="Deactivate"
         destructive
         onConfirm={() => {
-          if (confirmDeactivateFlat && user) {
-            void updateFlat(
+          if (confirmDeactivateResident && user) {
+            void updateResident(
               buildingId,
-              confirmDeactivateFlat.id,
+              confirmDeactivateResident.id,
               { active: false },
               { uid: user.uid, email: user.email || '' },
-              confirmDeactivateFlat
+              confirmDeactivateResident
             );
           }
-          setConfirmDeactivateFlat(null);
+          setConfirmDeactivateResident(null);
         }}
-        onCancel={() => setConfirmDeactivateFlat(null)}
+        onCancel={() => setConfirmDeactivateResident(null)}
       />
 
       <ConfirmDialog
-        open={Boolean(confirmDeleteFlat)}
-        title="Delete Flat"
+        open={Boolean(confirmDeleteResident)}
+        title="Delete Resident"
         message={
-          confirmDeleteFlat
-            ? `Permanently delete flat "${confirmDeleteFlat.flatNumber}"? If this flat has historical payments, prefer Deactivate instead.`
+          confirmDeleteResident
+            ? `Permanently delete resident "${confirmDeleteResident.residentName}"? If this resident has historical payments, prefer Deactivate instead.`
             : ''
         }
-        confirmLabel="Delete Flat"
+        confirmLabel="Delete Resident"
         destructive
         onConfirm={() => {
-          if (confirmDeleteFlat && user) {
-            void deleteFlat(
+          if (confirmDeleteResident && user) {
+            void deleteResident(
               buildingId,
-              confirmDeleteFlat.id,
+              confirmDeleteResident.id,
               { uid: user.uid, email: user.email || '' },
-              confirmDeleteFlat
+              confirmDeleteResident
             );
           }
-          setConfirmDeleteFlat(null);
+          setConfirmDeleteResident(null);
         }}
-        onCancel={() => setConfirmDeleteFlat(null)}
+        onCancel={() => setConfirmDeleteResident(null)}
       />
 
       <ConfirmDialog
